@@ -2,751 +2,1001 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <title>False Tokens</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue: #18A0FB;
+      --blue-dark: #0D8ED9;
+      --green: #16A14E;
+      --green-dark: #059669;
+      --red: #EF4444;
+      --amber: #D97706;
+      --purple: #9c27b0;
+      --gray-50: #f8f9fa;
+      --gray-100: #f1f3f5;
+      --gray-200: #e9ecef;
+      --gray-300: #dee2e6;
+      --gray-400: #ced4da;
+      --gray-500: #adb5bd;
+      --gray-600: #868e96;
+      --gray-700: #495057;
+      --gray-800: #343a40;
+      --gray-900: #212529;
+      --text: #1a1a1a;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --radius-xl: 18px;
+      --shadow-sm: 0 1px 2px rgba(0,0,0,0.06);
+      --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+      --shadow-lg: 0 8px 24px rgba(0,0,0,0.12);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, sans-serif;
       font-size: 12px;
-      background: linear-gradient(135deg, #f0f4f8 0%, #e6eef7 100%);
-      color: #1a1a1a;
-      height: 100vh;
-      overflow: hidden;
-      position: relative;
-    }
-
-    /* Celebration Container */
-    .celebration-container {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 100%;
-      pointer-events: none;
-      z-index: 9999;
-      overflow: hidden;
-    }
-
-    /* Particle Base */
-    .particle {
-      position: absolute;
-      pointer-events: none;
-    }
-
-    /* Sparkle Stars */
-    .sparkle-star {
-      width: 8px;
-      height: 8px;
-      animation: sparkle-burst linear forwards;
-    }
-
-    .sparkle-star::before {
-      content: '';
-      position: absolute;
-      width: 8px;
-      height: 2px;
-      background: currentColor;
-      border-radius: 1px;
-      top: 3px;
-      left: 0;
-    }
-
-    .sparkle-star::after {
-      content: '';
-      position: absolute;
-      width: 2px;
-      height: 8px;
-      background: currentColor;
-      border-radius: 1px;
-      top: 0;
-      left: 3px;
-    }
-
-    /* Confetti Pieces */
-    .confetti-square {
-      width: 8px;
-      height: 8px;
-      border-radius: 2px;
-      animation: confetti-burst linear forwards;
-    }
-
-    .confetti-circle {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      animation: confetti-burst linear forwards;
-    }
-
-    .confetti-triangle {
-      width: 0;
-      height: 0;
-      border-left: 4px solid transparent;
-      border-right: 4px solid transparent;
-      border-bottom: 8px solid currentColor;
-      animation: confetti-burst linear forwards;
-    }
-
-    /* Firework Particles */
-    .firework-particle {
-      width: 4px;
-      height: 4px;
-      border-radius: 50%;
-      animation: firework-burst ease-out forwards;
-    }
-
-    /* Sparkle Burst Animation */
-    @keyframes sparkle-burst {
-      0% {
-        opacity: 1;
-        transform: translate(0, 0) scale(0) rotate(0deg);
-      }
-      15% {
-        opacity: 1;
-        transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(180deg);
-      }
-      100% {
-        opacity: 0;
-        transform: translate(calc(var(--dx) * 2), calc(var(--dy) * 2)) scale(0.3) rotate(720deg);
-      }
-    }
-
-    /* Confetti Burst Animation */
-    @keyframes confetti-burst {
-      0% {
-        opacity: 1;
-        transform: translate(0, 0) scale(1) rotate(0deg);
-      }
-      100% {
-        opacity: 0;
-        transform: translate(var(--dx), var(--dy)) scale(0.2) rotate(var(--rotation));
-      }
-    }
-
-    /* Firework Burst Animation */
-    @keyframes firework-burst {
-      0% {
-        opacity: 1;
-        transform: translate(0, 0) scale(1);
-        box-shadow: 0 0 2px currentColor;
-      }
-      100% {
-        opacity: 0;
-        transform: translate(var(--dx), var(--dy)) scale(0);
-        box-shadow: 0 0 10px currentColor;
-      }
-    }
-
-    /* Shimmer Effect */
-    .shimmer-overlay {
-      position: absolute;
-      top: 0;
-      left: -100%;
-      width: 100%;
-      height: 100%;
-      background: linear-gradient(
-        90deg,
-        transparent 0%,
-        rgba(255, 255, 255, 0.4) 50%,
-        transparent 100%
-      );
-      animation: shimmer 1.5s ease-out;
-    }
-
-    @keyframes shimmer {
-      0% {
-        left: -100%;
-      }
-      100% {
-        left: 100%;
-      }
-    }
-
-    /* Pulse Effect for Target Element */
-    .celebration-pulse {
-      animation: celebration-pulse 0.6s ease-out;
-    }
-
-    @keyframes celebration-pulse {
-      0% {
-        transform: scale(1);
-        filter: brightness(1);
-      }
-      50% {
-        transform: scale(1.05);
-        filter: brightness(1.2);
-        box-shadow: 0 8px 32px rgba(22, 163, 74, 0.4);
-      }
-      100% {
-        transform: scale(1);
-        filter: brightness(1);
-      }
-    }
-
-    /* Fixed Notification Animations */
-    @keyframes fixedNotificationIn {
-      0% {
-        opacity: 0;
-        transform: translate(-50%, -50%) scale(0.8);
-      }
-      100% {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
-      }
-    }
-    
-    @keyframes fixedNotificationOut {
-      0% {
-        opacity: 1;
-        transform: translate(-50%, -50%) scale(1);
-      }
-      100% {
-        opacity: 0;
-        transform: translate(-50%, -50%) scale(0.9);
-      }
-    }
-
-    .header {
-      padding: 16px;
-      border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-      background: rgba(255, 255, 255, 0.6);
-      backdrop-filter: blur(10px);
-    }
-
-    .header h1 {
-      font-size: 18px;
-      font-weight: 700;
-      margin-bottom: 8px;
-      color: #1a1a1a;
-    }
-
-    .header .subtitle {
-      font-size: 13px;
-      color: #666;
-      margin-bottom: 12px;
-    }
-
-    .scope-info {
-      background: rgba(24, 160, 251, 0.1);
-      color: #18A0FB;
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 11px;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      border: 1px solid rgba(24, 160, 251, 0.15);
-    }
-
-    .scope-icon {
-      font-size: 14px;
-      background: rgba(255, 255, 255, 0.7);
-      width: 24px;
-      height: 24px;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
-    .audit-controls {
-      display: flex;
-      gap: 8px;
-    }
-
-    .mode-selector {
-      display: flex;
-      background: #f4f5f6;
-      border-radius: 8px;
-      padding: 4px;
-      flex: 1;
-    }
-
-    .mode-option {
-      flex: 1;
-      text-align: center;
-    }
-
-    .mode-option input {
-      position: absolute;
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .mode-option label {
-      display: block;
-      padding: 8px 0;
-      border-radius: 6px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      color: #666;
-      font-size: 11px;
-    }
-
-    .mode-option input:checked + label {
-      background: rgba(255, 255, 255, 0.85);
-      color: #18A0FB;
-      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-    }
-
-    .scan-button {
-      background: linear-gradient(180deg, #18A0FB, #0D8ED9);
-      color: white;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 16px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.18s ease;
-      min-width: 80px;
-    }
-
-    .scan-button:hover:not(:disabled) {
-      background: linear-gradient(180deg, #0D8ED9, #0A7BC7);
-      transform: translateY(-1px);
-    }
-
-    .scan-button:disabled {
-      background: #ccc;
-      cursor: not-allowed;
-    }
-
-    /* Options Section */
-    .options-section {
-      margin-top: 12px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(0, 0, 0, 0.08);
-    }
-
-    /* Toggle Switch */
-    .toggle-option {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      cursor: pointer;
-      font-size: 12px;
-      color: #666;
-    }
-
-    .toggle-option input[type="checkbox"] {
-      position: absolute;
-      opacity: 0;
-      width: 0;
-      height: 0;
-    }
-
-    .toggle-slider {
-      position: relative;
-      width: 44px;
-      height: 24px;
-      background: #f4f5f6;
-      border-radius: 24px;
-      transition: all 0.2s ease;
-      border: 1px solid rgba(0, 0, 0, 0.1);
-    }
-
-    .toggle-slider::before {
-      content: '';
-      position: absolute;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: white;
-      top: 2px;
-      left: 2px;
-      transition: all 0.2s ease;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-    }
-
-    .toggle-option input:checked + .toggle-slider {
-      background: #18A0FB;
-      border-color: #18A0FB;
-    }
-
-    .toggle-option input:checked + .toggle-slider::before {
-      transform: translateX(20px);
-    }
-
-    .toggle-option:hover .toggle-slider {
-      background: #e9ecef;
-    }
-
-    .toggle-option input:checked:hover + .toggle-slider {
-      background: #0D8ED9;
-    }
-
-    .toggle-label {
-      flex: 1;
-      font-weight: 500;
-    }
-
-    /* Hidden Indicator */
-    .hidden-indicator {
-      background: rgba(107, 114, 128, 0.1);
-      color: #6B7280;
-      padding: 2px 6px;
-      border-radius: 12px;
-      font-size: 9px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      border: 1px solid rgba(107, 114, 128, 0.15);
-    }
-
-    .content {
-      height: calc(100vh - 200px);
-      overflow-y: auto;
-      padding: 8px 16px;
-      padding-bottom: 60px;
-    }
-
-    .help-text {
-      padding: 16px;
-      color: #666;
-      font-size: 11px;
       line-height: 1.5;
-      background: rgba(255, 255, 255, 0.85);
-      border-radius: 16px;
-      margin: 0 0 16px;
-      border: 1px solid rgba(0, 0, 0, 0.08);
+      color: var(--text);
+      background: linear-gradient(160deg, #e8f4fd 0%, #f0f5fa 50%, #fdf2f8 100%);
+      min-height: 100vh;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---------- Particles / Celebration ---------- */
+    .celebration-container { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }
+    .particle { position: fixed; pointer-events: none; }
+    .sparkle-star { width:6px;height:6px;border-radius:50%;animation:sparkle-burst ease-out forwards; }
+    .confetti-square { width:6px;height:6px;animation:confetti-burst ease-out forwards; }
+    .confetti-circle { width:5px;height:5px;border-radius:50%;animation:confetti-burst ease-out forwards; }
+    .confetti-triangle {
+      width:0;height:0;
+      border-left:4px solid transparent;
+      border-right:4px solid transparent;
+      border-bottom:7px solid currentColor;
+      background:transparent !important;
+      animation:confetti-burst ease-out forwards;
+    }
+    .firework-particle { width:4px;height:4px;border-radius:50%;animation:firework-burst ease-out forwards; }
+
+    @keyframes sparkle-burst {
+      0% { opacity:1; transform:translate(0,0) scale(0) rotate(0deg); }
+      15% { opacity:1; transform:translate(var(--dx),var(--dy)) scale(1.2) rotate(180deg); }
+      100% { opacity:0; transform:translate(calc(var(--dx)*2),calc(var(--dy)*2)) scale(0.3) rotate(720deg); }
+    }
+    @keyframes confetti-burst {
+      0% { opacity:1; transform:translate(0,0) scale(1) rotate(0deg); }
+      100% { opacity:0; transform:translate(var(--dx),var(--dy)) scale(0.2) rotate(var(--rotation)); }
+    }
+    @keyframes firework-burst {
+      0% { opacity:1; transform:translate(0,0) scale(1); box-shadow:0 0 2px currentColor; }
+      100% { opacity:0; transform:translate(var(--dx),var(--dy)) scale(0); box-shadow:0 0 10px currentColor; }
+    }
+    .shimmer-overlay {
+      position:absolute; top:0; left:-100%; width:100%; height:100%;
+      background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,0.4) 50%,transparent 100%);
+      animation:shimmer 1.5s ease-out;
+    }
+    @keyframes shimmer { 0%{left:-100%} 100%{left:100%} }
+    .celebration-pulse { animation:celebration-pulse 0.6s ease-out; }
+    @keyframes celebration-pulse {
+      0%{transform:scale(1);filter:brightness(1)}
+      50%{transform:scale(1.05);filter:brightness(1.2);box-shadow:0 8px 32px rgba(22,163,74,0.4)}
+      100%{transform:scale(1);filter:brightness(1)}
+    }
+    @keyframes fixedNotificationIn {
+      0%{opacity:0;transform:translate(-50%,-50%) scale(0.8)}
+      100%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    }
+    @keyframes fixedNotificationOut {
+      0%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+      100%{opacity:0;transform:translate(-50%,-50%) scale(0.9)}
+    }
+
+    /* ---------- Layout ---------- */
+    .app { display:flex; flex-direction:column; height:100vh; }
+
+    /* ---------- Header ---------- */
+    .header {
+      padding: 16px 16px 0;
+      background: rgba(255,255,255,0.5);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      flex-shrink: 0;
+    }
+    .header-title {
+      font-size: 20px; font-weight: 700;
+      color: var(--text); letter-spacing: -0.3px;
+    }
+    .header-title span { color: var(--blue); }
+
+    .header-subtitle {
+      font-size: 12px; color: var(--gray-600);
+      margin-top: 1px;
+    }
+    .header-actions { margin-top: 4px; }
+    .header-tabs {
+      display: flex; gap: 0; margin-top: 12px;
+      border-bottom: 1px solid rgba(0,0,0,0.06);
+      position: relative;
+    }
+    .tab {
+      flex: 1; padding: 10px 12px;
+      background: transparent; border: none;
+      font-size: 13px; font-weight: 500; color: var(--gray-600);
+      cursor: pointer;
+      transition: color 0.18s var(--ease);
+      position: relative;
+      font-family: inherit;
+    }
+    .tab:hover { color: var(--gray-800); }
+    .tab.active { color: var(--blue); font-weight: 600; }
+    .tab.active::after {
+      content: ''; position: absolute; bottom: -1px; left: 10%; right: 10%;
+      height: 2px; background: var(--blue);
+      border-radius: 2px 2px 0 0;
+    }
+    .tab-count {
+      display: inline-block;
+      background: var(--gray-200); color: var(--gray-700);
+      font-size: 10px; font-weight: 600;
+      padding: 1px 6px; border-radius: 10px;
+      margin-left: 4px;
+    }
+    .tab.active .tab-count { background: rgba(24,160,251,0.15); color: var(--blue); }
+
+    /* ---------- Tab Content ---------- */
+    .tab-content { display: none; flex:1; flex-direction:column; min-height:0; }
+    .tab-content.active { display: flex; }
+
+    /* ---------- Scope Info ---------- */
+    .scope-info {
+      display: flex; align-items: center; gap: 8px;
+      margin: 10px 14px 0;
+      padding: 8px 12px;
+      background: rgba(24,160,251,0.08);
+      border: 1px solid rgba(24,160,251,0.12);
+      border-radius: var(--radius-md);
+      color: var(--blue);
+      font-size: 11px; font-weight: 500;
+      flex-shrink: 0;
+    }
+    .scope-icon {
+      width: 22px; height: 22px; border-radius: 6px;
+      background: rgba(255,255,255,0.7);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; flex-shrink: 0;
+    }
+
+    /* ---------- Audit Controls ---------- */
+    .audit-section { padding: 10px 14px 0; flex-shrink: 0; }
+    .audit-controls {
+      display: flex; gap: 8px;
+    }
+    .mode-selector {
+      display: flex; flex: 1;
+      background: var(--gray-100);
+      border-radius: var(--radius-md); padding: 3px;
+    }
+    .mode-option { flex: 1; }
+    .mode-option input { position:absolute; opacity:0; width:0; height:0; }
+    .mode-option label {
+      display: block; text-align: center;
+      padding: 8px 0; border-radius: var(--radius-sm);
+      font-size: 12px; font-weight: 500; color: var(--gray-600);
+      cursor: pointer; transition: all 0.2s var(--ease);
+    }
+    .mode-option input:checked + label {
+      background: white; color: var(--blue);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .scan-btn {
+      background: linear-gradient(180deg, var(--blue), var(--blue-dark));
+      color: white; border: none;
+      border-radius: var(--radius-md);
+      padding: 0 20px; font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: all 0.18s var(--ease);
+      white-space: nowrap; font-family: inherit;
+    }
+    .scan-btn:hover:not(:disabled) {
+      background: linear-gradient(180deg, var(--blue-dark), #0A7BC7);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(24,160,251,0.3);
+    }
+    .scan-btn:disabled { background: var(--gray-300); cursor: not-allowed; }
+
+    .audit-options {
+      display: flex; align-items: center; gap: 10px;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(0,0,0,0.06);
+    }
+    .toggle-option {
+      display: flex; align-items: center; gap: 10px;
+      cursor: pointer; font-size: 12px; color: var(--gray-600);
+    }
+    .toggle-option input { position:absolute; opacity:0; width:0; height:0; }
+    .toggle-slider {
+      position: relative; width: 40px; height: 22px;
+      background: var(--gray-200); border-radius: 22px;
+      transition: background 0.2s var(--ease);
+      flex-shrink: 0;
+    }
+    .toggle-slider::before {
+      content:''; position:absolute; width:16px; height:16px;
+      border-radius:50%; background:white; top:3px; left:3px;
+      transition: transform 0.2s var(--ease);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+    }
+    .toggle-option input:checked + .toggle-slider { background: var(--blue); }
+    .toggle-option input:checked + .toggle-slider::before { transform: translateX(18px); }
+
+    /* ---------- Content area (shared) ---------- */
+    .content {
+      flex: 1; overflow-y: auto;
+      padding: 10px 14px 70px;
     }
 
     .loading {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      height: 200px;
-      color: #666;
-      font-size: 13px;
-      background: rgba(255, 255, 255, 0.85);
-      border-radius: 16px;
-      margin: 16px 0;
-      border: 1px solid rgba(0, 0, 0, 0.08);
+      display: flex; align-items: center; justify-content: center;
+      height: 80px; color: var(--gray-600); font-size: 13px;
+      background: rgba(255,255,255,0.7);
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(0,0,0,0.06);
+    }
+
+    .help-card {
+      padding: 14px 16px;
+      background: rgba(255,255,255,0.75);
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(0,0,0,0.06);
+      font-size: 12px; color: var(--gray-700);
+      line-height: 1.6;
+    }
+    .help-card strong { color: var(--text); }
+    .help-card code {
+      background: var(--gray-100); padding: 1px 5px;
+      border-radius: 4px; font-size: 11px;
     }
 
     .empty-state {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      height: 200px;
-      color: #666;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 32px 20px;
+      background: rgba(255,255,255,0.7);
+      border-radius: var(--radius-lg);
+      border: 1px solid rgba(0,0,0,0.06);
       text-align: center;
-      padding: 20px;
-      background: rgba(255, 255, 255, 0.85);
-      border-radius: 16px;
-      margin: 16px 0;
-      border: 1px solid rgba(0, 0, 0, 0.08);
     }
-
-    .empty-state-icon {
-      font-size: 48px;
-      margin-bottom: 16px;
-      opacity: 0.4;
-    }
-
+    .empty-state-icon { font-size: 40px; margin-bottom: 10px; opacity: 0.5; }
+    .empty-state p { color: var(--gray-600); font-size: 12px; }
+    .empty-state p:first-of-type { font-size: 14px; font-weight: 600; color: var(--text); }
     .success-state {
-      background: rgba(22, 163, 74, 0.1);
-      border: 1px solid rgba(22, 163, 74, 0.2);
-      color: #16A14E;
+      background: rgba(22,163,74,0.08);
+      border-color: rgba(22,163,74,0.15);
     }
+    .success-state p:first-of-type { color: var(--green); }
 
     .stats {
-      padding: 14px 16px;
-      background: rgba(255, 255, 255, 0.6);
-      border-radius: 12px;
-      font-size: 11px;
-      color: #666;
+      padding: 8px 14px;
+      background: rgba(255,255,255,0.6);
+      border-radius: var(--radius-md);
+      font-size: 11px; color: var(--gray-600);
       text-align: center;
-      margin: 8px 0 16px 0;
-      border: 1px solid rgba(0, 0, 0, 0.08);
+      border: 1px solid rgba(0,0,0,0.06);
+      margin-bottom: 10px;
     }
-
     .stats.warning {
-      background: rgba(217, 119, 6, 0.1);
-      color: #D97706;
-      border-color: rgba(217, 119, 6, 0.2);
+      background: rgba(217,119,6,0.08);
+      color: var(--amber);
+      border-color: rgba(217,119,6,0.15);
     }
-
     .stats.success {
-      background: rgba(22, 163, 74, 0.1);
-      color: #16A14E;
-      border-color: rgba(22, 163, 74, 0.2);
+      background: rgba(22,163,74,0.08);
+      color: var(--green);
+      border-color: rgba(22,163,74,0.15);
     }
 
-    .results-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
+    /* ---------- Results List ---------- */
+    .results-list { list-style: none; }
 
     .result-item {
-      background: rgba(255, 255, 255, 0.85);
-      border-radius: 12px;
+      background: rgba(255,255,255,0.85);
+      border-radius: var(--radius-md);
       margin-bottom: 6px;
-      transition: all 0.25s ease;
-      cursor: pointer;
-      border: 1px solid rgba(0, 0, 0, 0.08);
+      border: 1px solid rgba(0,0,0,0.06);
+      transition: all 0.2s var(--ease);
       overflow: hidden;
     }
-
     .result-item:hover {
-      transform: translateY(-2px) scale(1.01);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.1);
+      box-shadow: 0 4px 16px rgba(0,0,0,0.08);
+      transform: translateY(-1px);
     }
 
-    .result-content {
-      display: flex;
-      align-items: center;
-      padding: 12px 16px;
+    .result-main {
+      display: flex; align-items: center;
+      padding: 10px 12px; cursor: pointer;
     }
 
-    .result-icon {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      margin-right: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 16px;
-      flex-shrink: 0;
-      border: 1px solid rgba(0, 0, 0, 0.1);
+    .result-swatch {
+      width: 28px; height: 28px; border-radius: var(--radius-sm);
+      margin-right: 10px; flex-shrink: 0;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+    .result-swatch.text {
+      background: rgba(156,39,176,0.1);
+      color: var(--purple);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700;
     }
 
-    .result-icon.text {
-      background: rgba(156, 39, 176, 0.1);
-      color: #9c27b0;
-    }
-
-    .result-info {
-      flex: 1;
-      min-width: 0;
-    }
-
+    .result-body { flex: 1; min-width: 0; }
     .result-name {
-      font-weight: 600;
-      color: #1a1a1a;
-      margin-bottom: 4px;
-      font-size: 13px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      font-weight: 600; color: var(--text);
+      font-size: 12px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-
     .result-path {
-      font-size: 10px;
-      color: #666;
-      margin-bottom: 6px;
-      opacity: 0.8;
+      font-size: 10px; color: var(--gray-500);
+      margin-top: 1px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .result-tags {
+      display: flex; align-items: center; gap: 4px;
+      flex-wrap: wrap; margin-top: 4px;
+    }
+    .result-tag {
+      display: inline-block;
+      padding: 2px 7px; border-radius: 10px;
+      font-size: 9px; font-weight: 600;
+      text-transform: uppercase; letter-spacing: 0.3px;
+    }
+    .result-tag.type { background: rgba(24,160,251,0.1); color: var(--blue); border: 1px solid rgba(24,160,251,0.12); }
+    .result-tag.fill { background: rgba(239,68,68,0.1); color: var(--red); border: 1px solid rgba(239,68,68,0.12); }
+    .result-tag.stroke { background: rgba(217,119,6,0.1); color: var(--amber); border: 1px solid rgba(217,119,6,0.12); }
+    .result-tag.text-style { background: rgba(156,39,176,0.1); color: var(--purple); border: 1px solid rgba(156,39,176,0.12); }
+    .result-tag.hidden {
+      background: rgba(107,114,128,0.08); color: var(--gray-600);
+      border: 1px solid rgba(107,114,128,0.12);
     }
 
-    .result-details {
+    .result-mono {
+      font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+      background: var(--gray-100);
+      padding: 1px 5px; border-radius: 4px;
+      font-size: 10px; letter-spacing: 0.2px;
+    }
+
+    .result-actions {
+      display: flex; gap: 4px; padding: 0 12px 8px;
+    }
+    .fix-btn {
+      background: rgba(22,163,74,0.1); color: var(--green);
+      border: 1px solid rgba(22,163,74,0.15);
+      border-radius: var(--radius-sm); padding: 5px 12px;
+      font-size: 11px; font-weight: 600; cursor: pointer;
+      transition: all 0.15s var(--ease);
+      font-family: inherit;
+    }
+    .fix-btn:hover {
+      background: rgba(22,163,74,0.18);
+      box-shadow: 0 2px 8px rgba(22,163,74,0.2);
+    }
+
+    /* ---------- Fix Overlay ---------- */
+    .fix-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .fix-overlay-bg {
+      position: absolute; inset: 0;
+      background: rgba(0,0,0,0.3);
+      backdrop-filter: blur(4px);
+    }
+    .fix-picker {
+      position: relative; background: white;
+      border-radius: var(--radius-xl);
+      padding: 18px; width: 340px;
+      max-height: 440px;
+      display: flex; flex-direction: column;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.25);
+    }
+    .fix-picker-header {
+      font-size: 15px; font-weight: 700;
+      color: var(--text); margin-bottom: 10px;
+    }
+    .fix-search {
+      width: 100%; padding: 9px 12px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--radius-md); font-size: 13px;
+      margin-bottom: 10px; outline: none;
+      font-family: inherit;
+    }
+    .fix-search:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(24,160,251,0.15); }
+    .fix-token-list {
+      flex: 1; overflow-y: auto;
+      max-height: 280px;
+    }
+    .fix-token-item {
+      padding: 9px 12px; border-radius: var(--radius-md);
+      cursor: pointer; display: flex; align-items: center;
+      gap: 10px; transition: background 0.12s var(--ease);
+      border: none; width: 100%; text-align: left;
+      font-size: 12px; background: transparent;
+      font-family: inherit;
+    }
+    .fix-token-item:hover { background: var(--gray-100); }
+    .fix-token-swatch {
+      width: 18px; height: 18px; border-radius: 4px;
+      flex-shrink: 0; border: 1px solid rgba(0,0,0,0.08);
+      display: flex; align-items: center; justify-content: center;
       font-size: 11px;
-      color: #666;
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    }
+    .fix-token-name { flex: 1; min-width: 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .fix-token-preview {
+      font-size: 10px; color: var(--gray-500);
+      font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+    .fix-token-empty {
+      padding: 20px; text-align: center;
+      color: var(--gray-500); font-size: 12px;
+    }
+
+    /* ---------- Swap Tab ---------- */
+    .swap-container { flex: 1; overflow-y: auto; padding: 0 14px 70px; }
+
+    .swap-section { margin-bottom: 2px; }
+    .swap-section-title {
+      font-size: 12px; font-weight: 700; color: var(--gray-700);
+      margin-bottom: 6px;
+    }
+    .swap-section-subtitle {
+      font-size: 11px; color: var(--gray-500);
+      margin-bottom: 6px; font-style: italic;
+    }
+
+    .search-wrap {
+      position: relative;
+      margin-bottom: 8px;
+    }
+    .search-input {
+      width: 100%; padding: 9px 12px;
+      border: 1px solid var(--gray-300);
+      border-radius: var(--radius-md);
+      font-size: 12px; outline: none;
+      font-family: inherit;
+      background: white;
+      transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+    }
+    .search-input:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(24,160,251,0.12);
+    }
+    .search-clear {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      background: var(--gray-200); border: none;
+      width: 18px; height: 18px; border-radius: 50%;
+      font-size: 10px; cursor: pointer; color: var(--gray-600);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity 0.15s;
+      pointer-events: none;
+    }
+    .search-clear.visible { opacity: 1; pointer-events: auto; }
+
+    .type-filters {
+      display: flex; gap: 4px; margin-bottom: 6px;
       flex-wrap: wrap;
     }
+    .type-chip {
+      padding: 4px 10px; border-radius: 20px;
+      border: 1px solid var(--gray-200); background: white;
+      font-size: 11px; font-weight: 500; color: var(--gray-600);
+      cursor: pointer; transition: all 0.15s var(--ease);
+      font-family: inherit;
+    }
+    .type-chip:hover { border-color: var(--blue); color: var(--blue); }
+    .type-chip.active { background: var(--blue); color: white; border-color: var(--blue); }
 
-    .result-type {
-      background: rgba(24, 160, 251, 0.1);
-      color: #18A0FB;
-      padding: 2px 6px;
-      border-radius: 12px;
-      font-size: 9px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      border: 1px solid rgba(24, 160, 251, 0.15);
+    .token-list {
+      background: rgba(255,255,255,0.8);
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(0,0,0,0.06);
+      overflow: hidden;
     }
 
-    .result-property {
-      background: rgba(239, 68, 68, 0.1);
-      color: #EF4444;
-      padding: 2px 6px;
-      border-radius: 12px;
-      font-size: 9px;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.5px;
-      border: 1px solid rgba(239, 68, 68, 0.15);
+    .token-list-scroll {
+      max-height: 120px; overflow-y: auto;
+    }
+    .token-list-scroll.tall { max-height: 110px; }
+
+    .token-list-empty {
+      padding: 14px; text-align: center;
+      color: var(--gray-500); font-size: 11px;
     }
 
-    .result-property.stroke {
-      background: rgba(217, 119, 6, 0.1);
-      color: #D97706;
-      border: 1px solid rgba(217, 119, 6, 0.15);
+    .token-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 12px; cursor: pointer;
+      transition: background 0.1s var(--ease);
+      border: none; width: 100%; text-align: left;
+      background: transparent; font-family: inherit;
+      font-size: 12px;
+      border-bottom: 1px solid rgba(0,0,0,0.04);
+    }
+    .token-item:last-child { border-bottom: none; }
+    .token-item:hover { background: rgba(24,160,251,0.06); }
+    .token-item.selected {
+      background: rgba(24,160,251,0.12);
+      color: var(--blue); font-weight: 600;
     }
 
-    .result-property.text-style {
-      background: rgba(156, 39, 176, 0.1);
-      color: #9c27b0;
-      border: 1px solid rgba(156, 39, 176, 0.15);
-    }
-
-    .color-hex {
-      font-family: Monaco, Menlo, 'Ubuntu Mono', monospace;
-      background: rgba(0, 0, 0, 0.05);
-      padding: 2px 6px;
-      border-radius: 4px;
+    .token-swatch {
+      width: 16px; height: 16px; border-radius: 4px;
+      flex-shrink: 0; border: 1px solid rgba(0,0,0,0.06);
+      display: flex; align-items: center; justify-content: center;
       font-size: 10px;
-      letter-spacing: 0.5px;
+    }
+    .token-label { flex: 1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .token-preview {
+      font-size: 10px; color: var(--gray-500);
+      font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+    .token-badge {
+      font-size: 9px; padding: 1px 5px; border-radius: 8px;
+      background: var(--gray-100); color: var(--gray-600);
+      text-transform: uppercase; font-weight: 600;
+      flex-shrink: 0;
     }
 
-    .text-details {
-      font-family: Monaco, Menlo, 'Ubuntu Mono', monospace;
-      background: rgba(0, 0, 0, 0.05);
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-size: 10px;
-      letter-spacing: 0.2px;
+    .swap-arrow {
+      text-align: center; font-size: 16px;
+      color: var(--gray-400); padding: 2px 0;
+      line-height: 1;
     }
 
+    .swap-info-card {
+      background: rgba(24,160,251,0.06);
+      border: 1px solid rgba(24,160,251,0.12);
+      border-radius: var(--radius-md);
+      padding: 12px 14px; margin: 8px 0;
+    }
+    .swap-info-count {
+      font-size: 14px; font-weight: 700; color: var(--blue);
+    }
+    .swap-info-details {
+      margin-top: 6px; max-height: 120px; overflow-y: auto;
+    }
+    .swap-info-detail {
+      font-size: 11px; color: var(--gray-600);
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(0,0,0,0.04);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .swap-info-detail:last-child { border-bottom: none; }
+    .swap-info-detail strong { color: var(--text); }
+
+    .swap-usages-loading {
+      display: flex; align-items: center; justify-content: center;
+      padding: 12px; color: var(--gray-600); font-size: 11px; gap: 6px;
+    }
+
+    .swap-btn {
+      width: 100%; padding: 10px; border: none;
+      border-radius: var(--radius-md);
+      font-size: 13px; font-weight: 700;
+      cursor: pointer; transition: all 0.18s var(--ease);
+      margin-top: 8px; font-family: inherit;
+    }
+    .swap-btn:disabled { background: var(--gray-200); color: var(--gray-500); cursor: not-allowed; }
+    .swap-btn:not(:disabled) {
+      background: linear-gradient(180deg, var(--green), var(--green-dark));
+      color: white;
+    }
+    .swap-btn:not(:disabled):hover {
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px rgba(22,163,74,0.3);
+    }
+
+    .swap-selected {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 12px; color: var(--gray-500);
+      margin-top: 6px; min-height: 28px;
+    }
+    .swap-selected.has-token {
+      color: var(--blue); font-weight: 600;
+      background: rgba(24,160,251,0.06);
+      border-radius: var(--radius-sm); padding: 4px 10px;
+    }
+    .swap-selected-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--blue); flex-shrink: 0;
+    }
+
+    .no-tokens-state {
+      padding: 40px 20px; text-align: center; color: var(--gray-500);
+    }
+    .no-tokens-state .emoji { font-size: 36px; margin-bottom: 12px; }
+    .no-tokens-state p { margin-bottom: 6px; }
+
+    /* ---------- Footer ---------- */
     .footer {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      width: 100%;
+      flex-shrink: 0;
       padding: 8px 16px;
-      background: rgba(255, 255, 255, 0.6);
-      backdrop-filter: blur(10px);
-      border-top: 1px solid rgba(0, 0, 0, 0.08);
-      text-align: center;
-      font-size: 11px;
-      color: #666;
+      background: rgba(255,255,255,0.5);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(0,0,0,0.06);
+      text-align: center; font-size: 11px; color: var(--gray-500);
       z-index: 20;
     }
+    .footer a { color: var(--blue); font-weight: 600; text-decoration: none; }
+    .footer a:hover { text-decoration: underline; }
 
-    .footer a {
-      color: #18A0FB;
-      font-weight: 600;
-      text-decoration: none;
-    }
-
-    .footer a:hover {
-      text-decoration: underline;
-    }
+    /* ---------- Scrollbar ---------- */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.2); }
   </style>
 </head>
 <body>
-  <!-- Celebration Container -->
   <div class="celebration-container" id="celebrationContainer"></div>
 
-  <div class="header">
-    <h1>False Tokens</h1>
-    <div class="subtitle">Find elements not using design tokens</div>
+  <!-- Fix Overlay -->
+  <div class="fix-overlay" id="fixOverlay" style="display:none">
+    <div class="fix-overlay-bg" onclick="closeFixOverlay()"></div>
+    <div class="fix-picker">
+      <div class="fix-picker-header">Select Replacement Token</div>
+      <input type="text" class="fix-search" id="fixSearch" placeholder="Search tokens..." oninput="filterFixTokens()">
+      <div class="fix-token-list" id="fixTokenList">
+        <div class="fix-token-empty">Loading tokens...</div>
+      </div>
+    </div>
+  </div>
 
-    <div class="scope-info" id="scopeInfo">
-      <span class="scope-icon" id="scopeIcon">📄</span>
-      <span id="scopeText">Loading...</span>
+  <div class="app">
+    <!-- Header -->
+    <div class="header">
+      <div class="header-title">False <span>Tokens</span></div>
+      <div class="header-subtitle">Find and replace non-token values</div>
+      <div class="header-tabs">
+        <button class="tab active" data-tab="audit" onclick="switchTab('audit')">Audit</button>
+        <button class="tab" data-tab="swap" onclick="switchTab('swap')">Swap</button>
+      </div>
     </div>
 
-    <div class="audit-controls">
-      <div class="mode-selector">
-        <div class="mode-option">
-          <input type="radio" id="colorMode" name="mode" value="color" checked>
-          <label for="colorMode">Colors</label>
+    <!-- ===== AUDIT TAB ===== -->
+    <div class="tab-content active" id="tab-audit">
+      <div class="audit-section">
+        <div class="scope-info" id="scopeInfo">
+          <span class="scope-icon" id="scopeIcon">&#x1F4C4;</span>
+          <span id="scopeText">Loading...</span>
         </div>
-        <div class="mode-option">
-          <input type="radio" id="textMode" name="mode" value="text">
-          <label for="textMode">Text</label>
+        <div class="audit-controls">
+          <div class="mode-selector">
+            <div class="mode-option">
+              <input type="radio" id="colorMode" name="mode" value="color" checked>
+              <label for="colorMode">Colors</label>
+            </div>
+            <div class="mode-option">
+              <input type="radio" id="textMode" name="mode" value="text">
+              <label for="textMode">Text</label>
+            </div>
+          </div>
+          <button class="scan-btn" id="scanButton">Scan</button>
+        </div>
+        <div class="audit-options">
+          <label class="toggle-option">
+            <input type="checkbox" id="includeHiddenToggle">
+            <span class="toggle-slider"></span>
+            <span>Include hidden elements</span>
+          </label>
         </div>
       </div>
-      <button class="scan-button" id="scanButton">Scan</button>
+      <div class="content" id="auditContent">
+        <div class="help-card">
+          <strong>How to use</strong><br>
+          1. Select a frame, component, or leave unselected for the entire page<br>
+          2. Choose scan type: Colors or Text elements<br>
+          3. Toggle &quot;Include hidden elements&quot; to control visibility scope<br>
+          4. Click <strong>Scan</strong> to find elements not using design tokens<br>
+          5. Click any result to navigate or use <strong>Fix</strong> to replace with a token
+        </div>
+      </div>
     </div>
 
-    <div class="options-section">
-      <label class="toggle-option">
-        <input type="checkbox" id="includeHiddenToggle">
-        <span class="toggle-slider"></span>
-        <span class="toggle-label">Include hidden elements</span>
-      </label>
+    <!-- ===== SWAP TAB ===== -->
+    <div class="tab-content" id="tab-swap">
+      <div class="scope-info" id="swapScopeInfo">
+        <span class="scope-icon" id="swapScopeIcon">&#x1F4C4;</span>
+        <span id="swapScopeText">Loading...</span>
+      </div>
+      <div class="swap-container" id="swapContainer">
+        <div class="swap-section">
+          <div class="swap-section-title">Replace this token</div>
+          <div class="swap-section-subtitle" id="scopeUsageHint">Scanning tokens in current scope...</div>
+          <div class="search-wrap">
+            <input type="text" class="search-input" id="sourceSearch" placeholder="Search tokens..." oninput="debounceFilterSourceTokens()">
+          </div>
+          <div class="type-filters" id="sourceFilters">
+            <button class="type-chip active" data-filter="all" onclick="setSourceFilter('all')">All</button>
+            <button class="type-chip" data-filter="color" onclick="setSourceFilter('color')">Color</button>
+            <button class="type-chip" data-filter="text" onclick="setSourceFilter('text')">Text</button>
+            <button class="type-chip" data-filter="sizing" onclick="setSourceFilter('sizing')">Sizing</button>
+            <button class="type-chip" data-filter="effects" onclick="setSourceFilter('effects')">Effects</button>
+          </div>
+          <div class="token-list">
+            <div class="token-list-scroll tall" id="sourceTokenList">
+              <div class="token-list-empty">Loading tokens in scope...</div>
+            </div>
+          </div>
+          <div class="swap-selected" id="sourceSelected">No token selected</div>
+        </div>
+
+        <div class="swap-arrow">&darr;</div>
+
+        <div class="swap-section">
+          <div class="swap-section-title">Replace with this token</div>
+          <div class="search-wrap">
+            <input type="text" class="search-input" id="targetSearch" placeholder="Search tokens..." oninput="debounceFilterTargetTokens()">
+          </div>
+          <div class="type-filters" id="targetFilters">
+            <button class="type-chip active" data-filter="all" onclick="setTargetFilter('all')">All</button>
+            <button class="type-chip" data-filter="color" onclick="setTargetFilter('color')">Color</button>
+            <button class="type-chip" data-filter="text" onclick="setTargetFilter('text')">Text</button>
+            <button class="type-chip" data-filter="sizing" onclick="setTargetFilter('sizing')">Sizing</button>
+            <button class="type-chip" data-filter="effects" onclick="setTargetFilter('effects')">Effects</button>
+          </div>
+          <div class="token-list">
+            <div class="token-list-scroll" id="targetTokenList">
+              <div class="token-list-empty">Select a source token first</div>
+            </div>
+          </div>
+          <div class="swap-selected" id="targetSelected">No token selected</div>
+        </div>
+
+        <div class="swap-info-card" id="swapInfo" style="display:none"></div>
+        <button class="swap-btn" id="swapButton" disabled>Select target and source tokens</button>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      Follow me on instagram &#x2764;&#xFE0F; &mdash; <a href="https://www.instagram.com/bitta.ui/" target="_blank">@bitta.ui</a>
     </div>
   </div>
-
-  <div class="content" id="content">
-    <div class="help-text">
-      <strong>How to use:</strong><br>
-      1. Select a frame, component, or leave unselected for entire page<br>
-      2. Choose scan type: Colors or Text elements<br>
-      3. Toggle "Include hidden elements" to control visibility scope<br>
-      4. Click Scan to find elements not using design tokens<br>
-      5. Click any result to navigate directly to that element
-    </div>
-  </div>
-
-  <footer class="footer">
-    Follow me on instagram ❤️ - <a href="https://www.instagram.com/bitta.ui/" target="_blank">@bitta.ui</a>
-  </footer>
 
   <script>
+    // ============================================================
+    // State
+    // ============================================================
+    let availableTokens = [];
+    let currentTab = 'audit';
+
+    // Audit state
     let isScanning = false;
     let currentResults = [];
     let currentScope = null;
 
-    const scanButton = document.getElementById('scanButton');
-    const content = document.getElementById('content');
-    const scopeInfo = document.getElementById('scopeInfo');
-    const scopeIcon = document.getElementById('scopeIcon');
-    const scopeText = document.getElementById('scopeText');
+    // Swap state
+    let selectedSourceToken = null;
+    let selectedTargetToken = null;
+    let currentUsages = [];
+    let isReplacing = false;
+    let isFindingUsages = false;
+    let usedTokenIds = null;
+    let isScopeLoading = false;
 
-    // Send initial message to get plugin data
-    parent.postMessage({ pluginMessage: { type: 'get-initial-data' } }, '*');
+    // Filter state (Swap)
+    let sourceFilter = 'all';
+    let targetFilter = 'all';
+    let sourceSearchText = '';
+    let targetSearchText = '';
 
-    // Event listeners
-    scanButton.addEventListener('click', function() {
+    // Fix overlay state
+    let fixResultIndex = -1;
+    let fixMode = 'color';
+
+    // ============================================================
+    // Debounce
+    // ============================================================
+    let filterDebounceTimer = null;
+    function debounceFilterSourceTokens() {
+      clearTimeout(filterDebounceTimer);
+      filterDebounceTimer = setTimeout(renderSourceTokens, 200);
+    }
+    function debounceFilterTargetTokens() {
+      clearTimeout(filterDebounceTimer);
+      filterDebounceTimer = setTimeout(renderTargetTokens, 200);
+    }
+
+    // ============================================================
+    // Tab Switching
+    // ============================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+      document.querySelectorAll('.tab-content').forEach(tc => tc.classList.toggle('active', tc.id === 'tab-' + tab));
+
+      if (tab === 'swap') {
+        if (availableTokens.length === 0) {
+          parent.postMessage({ pluginMessage: { type: 'get-tokens' } }, '*');
+        }
+        requestScopeTokens();
+      }
+    }
+
+    // ============================================================
+    // Message Handler
+    // ============================================================
+    window.onmessage = function(event) {
+      const msg = event.data.pluginMessage;
+      if (!msg) return;
+
+      // --- Initial data ---
+      if (msg.type === 'initial-data') {
+        currentScope = msg.scope;
+        updateScopeInfo(msg.scope);
+        updateSwapScopeInfo(msg.scope);
+        parent.postMessage({ pluginMessage: { type: 'get-tokens' } }, '*');
+      }
+
+      // --- Scope updates ---
+      if (msg.type === 'scope-updated') {
+        currentScope = msg.scope;
+        updateScopeInfo(msg.scope);
+        updateSwapScopeInfo(msg.scope);
+        if (currentTab === 'swap') {
+          requestScopeTokens();
+          if (selectedSourceToken) {
+            findTokenUsages();
+          }
+        }
+      }
+
+      // --- Tokens list ---
+      if (msg.type === 'tokens-list') {
+        availableTokens = msg.tokens || [];
+        if (currentTab === 'swap') {
+          requestScopeTokens();
+          renderTargetTokens();
+        }
+      }
+
+      // --- Scope tokens list (used in current scope) ---
+      if (msg.type === 'scope-tokens-list') {
+        isScopeLoading = false;
+        usedTokenIds = new Set(msg.usedTokenIds || []);
+        document.getElementById('scopeUsageHint').textContent =
+          availableTokens.filter(t => usedTokenIds.has(t.id)).length + ' tokens in current scope';
+        if (currentTab === 'swap') {
+          renderSourceTokens();
+        }
+      }
+
+      // --- Scan results ---
+      if (msg.type === 'scan-results') {
+        isScanning = false;
+        const scanBtn = document.getElementById('scanButton');
+        scanBtn.disabled = false;
+        scanBtn.textContent = 'Scan';
+
+        if (msg.error) {
+          renderAuditError(msg.error);
+        } else {
+          renderAuditResults(msg.results, msg.mode, msg.searchScope, msg.processedNodes, msg.limited, msg.skippedHiddenNodes, msg.includeHidden);
+        }
+      }
+
+      // --- Issue fixed ---
+      if (msg.type === 'issue-fixed') {
+        showFixedNotification(msg.nodeName, msg.resultData);
+      }
+
+      // --- Fix complete ---
+      if (msg.type === 'fix-complete') {
+        closeFixOverlay();
+        isScanning = false;
+        const scanBtn = document.getElementById('scanButton');
+        scanBtn.disabled = false;
+        scanBtn.textContent = 'Scan';
+        showFixSuccessNotification(msg.nodeName, msg.tokenName);
+      }
+
+      // --- Token usage results ---
+      if (msg.type === 'token-usage-results') {
+        isFindingUsages = false;
+        currentUsages = msg.usages || [];
+        renderUsageResults();
+      }
+
+      // --- Replace complete ---
+      if (msg.type === 'replace-complete') {
+        isReplacing = false;
+        const swapBtn = document.getElementById('swapButton');
+        swapBtn.disabled = false;
+        swapBtn.textContent = 'Replace';
+        showReplaceComplete(msg.successCount, msg.failCount, msg.sourceName, msg.targetName);
+      }
+
+      // --- Navigation ---
+      if (msg.type === 'navigation-success') {
+        // handled silently
+      }
+
+      // --- Error ---
+      if (msg.type === 'error') {
+        isScanning = false;
+        isReplacing = false;
+        isFindingUsages = false;
+        const scanBtn = document.getElementById('scanButton');
+        if (scanBtn) { scanBtn.disabled = false; scanBtn.textContent = 'Scan'; }
+        const swapBtn = document.getElementById('swapButton');
+        if (swapBtn) { swapBtn.disabled = false; swapBtn.textContent = 'Replace'; }
+        const content = document.getElementById('auditContent');
+        if (content && !content.querySelector('.swap-container')) {
+          content.innerHTML = '<div class="empty-state"><p style="color:#EF4444;">Error: ' + escapeHtml(msg.message) + '</p></div>';
+        }
+      }
+    };
+
+    // ============================================================
+    // Scope Info
+    // ============================================================
+    function updateScopeInfo(scope) {
+      if (!scope) return;
+      document.getElementById('scopeIcon').textContent = scope.icon || '\uD83D\uDCC4';
+      document.getElementById('scopeText').textContent = scope.description;
+    }
+
+    function updateSwapScopeInfo(scope) {
+      if (!scope) return;
+      document.getElementById('swapScopeIcon').textContent = scope.icon || '\uD83D\uDCC4';
+      document.getElementById('swapScopeText').textContent = scope.description;
+    }
+
+    // ============================================================
+    // AUDIT TAB
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', function() {
+      parent.postMessage({ pluginMessage: { type: 'get-initial-data' } }, '*');
+    });
+
+    const scanBtn = document.getElementById('scanButton');
+    scanBtn.addEventListener('click', function() {
       if (isScanning) return;
-      
       const selectedMode = document.querySelector('input[name="mode"]:checked').value;
       const includeHidden = document.getElementById('includeHiddenToggle').checked;
-      
+
       isScanning = true;
-      scanButton.disabled = true;
-      scanButton.textContent = 'Scanning...';
-      
+      scanBtn.disabled = true;
+      scanBtn.textContent = 'Scanning\u2026';
+
       const modeText = selectedMode === 'color' ? 'color elements' : 'text elements';
       const hiddenText = includeHidden ? ' (including hidden)' : ' (visible only)';
-      content.innerHTML = '<div class="loading">🔍 Scanning for ' + modeText + hiddenText + '...</div>';
-      
-      parent.postMessage({ 
-        pluginMessage: { 
-          type: 'scan-tokens', 
+      document.getElementById('auditContent').innerHTML = '<div class="loading">\uD83D\uDD0D Scanning for ' + modeText + hiddenText + '...</div>';
+
+      parent.postMessage({
+        pluginMessage: {
+          type: 'scan-tokens',
           mode: selectedMode,
           includeHidden: includeHidden
-        } 
+        }
       }, '*');
     });
 
-    function updateScopeInfo(scope) {
-      if (!scope) return;
-      
-      const icon = scope.icon || '📄';
-      scopeIcon.textContent = icon;
-      scopeText.textContent = scope.description;
-    }
-
     function getSelectedMode() {
-      const selectedRadio = document.querySelector('input[name="mode"]:checked');
-      return selectedRadio ? selectedRadio.value : 'color';
+      const r = document.querySelector('input[name="mode"]:checked');
+      return r ? r.value : 'color';
     }
 
-    // Enhanced navigation function
     function navigateToNode(nodeId, resultIndex) {
       const result = currentResults[resultIndex];
-      
-      parent.postMessage({ 
-        pluginMessage: { 
-          type: 'navigate-to-node', 
+      parent.postMessage({
+        pluginMessage: {
+          type: 'navigate-to-node',
           nodeId: nodeId,
           resultData: {
             mode: getSelectedMode(),
@@ -754,181 +1004,42 @@
             fillIndex: result.fillIndex,
             strokeIndex: result.strokeIndex
           }
-        } 
-      }, '*'); 
-    }
-
-    // Handle messages from plugin
-    window.onmessage = function(event) {
-      const msg = event.data.pluginMessage;
-      if (!msg) return;
-
-      if (msg.type === 'initial-data') {
-        currentScope = msg.scope;
-        updateScopeInfo(msg.scope);
-      }
-
-      if (msg.type === 'scope-updated') {
-        currentScope = msg.scope;
-        updateScopeInfo(msg.scope);
-      }
-      
-      if (msg.type === 'scan-results') {
-        isScanning = false;
-        scanButton.disabled = false;
-        scanButton.textContent = 'Scan';
-        
-        if (msg.error) {
-          renderError(msg.error);
-        } else {
-          renderResults(msg.results, msg.mode, msg.searchScope, msg.processedNodes, msg.limited, msg.skippedHiddenNodes, msg.includeHidden);
         }
-      }
-
-      // New handler for fixed issues
-      if (msg.type === 'issue-fixed') {
-        showFixedNotification(msg.nodeName, msg.resultData);
-      }
-      
-      if (msg.type === 'error') {
-        isScanning = false;
-        scanButton.disabled = false;
-        scanButton.textContent = 'Scan';
-        content.innerHTML = '<div class="empty-state"><p style="color: #EF4444;">Error: ' + escapeHtml(msg.message) + '</p></div>';
-      }
-
-      if (msg.type === 'navigation-success') {
-        console.log('Navigated to:', msg.nodeName);
-      }
-    };
-
-    // Show notification when issue is fixed
-    function showFixedNotification(nodeName, resultData) {
-      // Create a temporary notification overlay
-      const notification = document.createElement('div');
-      notification.style.cssText = `
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        background: linear-gradient(135deg, #16A14E, #059669);
-        color: white;
-        padding: 20px 24px;
-        border-radius: 16px;
-        font-size: 14px;
-        font-weight: 600;
-        text-align: center;
-        z-index: 10000;
-        box-shadow: 0 20px 40px rgba(22, 163, 74, 0.3);
-        animation: fixedNotificationIn 0.3s ease-out;
-        max-width: 280px;
-        backdrop-filter: blur(10px);
-        border: 2px solid rgba(255, 255, 255, 0.2);
-      `;
-      
-      notification.innerHTML = `
-        <div style="font-size: 24px; margin-bottom: 8px;">✅</div>
-        <div style="margin-bottom: 4px;">Issue Fixed!</div>
-        <div style="font-size: 12px; opacity: 0.9; font-weight: 400;">
-          "${escapeHtml(nodeName)}" is now using design tokens
-        </div>
-      `;
-      
-      document.body.appendChild(notification);
-      
-      // Trigger celebration effect
-      setTimeout(() => {
-        triggerMiniCelebration();
-      }, 100);
-      
-      // Remove notification after delay
-      setTimeout(() => {
-        notification.style.animation = 'fixedNotificationOut 0.3s ease-out forwards';
-        setTimeout(() => {
-          if (notification.parentNode) {
-            notification.remove();
-          }
-        }, 300);
-      }, 2500);
+      }, '*');
     }
+    window.navigateToNode = navigateToNode;
 
-    // Mini celebration for individual fixes
-    function triggerMiniCelebration() {
-      const celebrationContainer = document.getElementById('celebrationContainer');
-      const colors = ['#16A14E', '#18A0FB', '#8B5CF6', '#F59E0B'];
-      const centerX = 190;
-      const centerY = 300;
-      
-      // Small sparkle burst
-      for (let i = 0; i < 8; i++) {
-        const sparkle = document.createElement('div');
-        sparkle.className = 'particle sparkle-star';
-        
-        const angle = (i / 8) * Math.PI * 2;
-        const distance = 30 + Math.random() * 20;
-        const dx = Math.cos(angle) * distance;
-        const dy = Math.sin(angle) * distance;
-        
-        sparkle.style.left = centerX + 'px';
-        sparkle.style.top = centerY + 'px';
-        sparkle.style.color = colors[Math.floor(Math.random() * colors.length)];
-        sparkle.style.setProperty('--dx', dx + 'px');
-        sparkle.style.setProperty('--dy', dy + 'px');
-        sparkle.style.animationDuration = '0.6s';
-        sparkle.style.animationDelay = (Math.random() * 0.1) + 's';
-        
-        sparkle.style.zIndex = '9999';
-        
-        celebrationContainer.appendChild(sparkle);
-      }
-      
-      // Clean up
-      setTimeout(() => {
-        const sparkles = celebrationContainer.querySelectorAll('.sparkle-star');
-        sparkles.forEach(s => s.remove());
-      }, 1000);
-    }
-
-    function renderResults(results, mode, searchScope, processedNodes, limited, skippedHiddenNodes, includeHidden) {
+    function renderAuditResults(results, mode, searchScope, processedNodes, limited, skippedHiddenNodes, includeHidden) {
       currentResults = results;
-      
+      const content = document.getElementById('auditContent');
+
       if (results.length === 0) {
         const elementType = mode === 'color' ? 'color elements' : 'text elements';
         const hiddenText = !includeHidden && skippedHiddenNodes > 0 ? ', skipped ' + skippedHiddenNodes + ' hidden elements' : '';
-        const scopeText = includeHidden ? ' (including hidden)' : ' (visible only)';
-        content.innerHTML = 
+        const scopeTxt = includeHidden ? ' (including hidden)' : ' (visible only)';
+        content.innerHTML =
           '<div class="empty-state success-state">' +
-            '<div class="empty-state-icon">✅</div>' +
+            '<div class="empty-state-icon">\u2705</div>' +
             '<p><strong>Perfect!</strong></p>' +
             '<p>All ' + elementType + ' are using design tokens</p>' +
-            '<p style="margin-top: 8px; font-size: 10px;">in ' + escapeHtml(searchScope.description) + scopeText + '</p>' +
+            '<p style="margin-top:8px;font-size:11px;">in ' + escapeHtml(searchScope.description) + scopeTxt + '</p>' +
           '</div>' +
-          '<div class="stats success">' +
-            'Scanned ' + processedNodes + ' elements' + hiddenText + (limited ? ' (scan limit reached)' : '') +
-          '</div>';
-        
-        // Trigger enhanced celebration for perfect score!
-        setTimeout(function() {
-          triggerEnhancedCelebration();
-        }, 400); // Small delay to let the results appear first
-        
+          '<div class="stats success">Scanned ' + processedNodes + ' elements' + hiddenText + (limited ? ' (scan limit reached)' : '') + '</div>';
+        setTimeout(function() { triggerEnhancedCelebration(); }, 400);
         return;
       }
-      
-      const elementType = mode === 'color' ? 'color elements' : 'text elements';
-      const warningText = limited ? ' (scan limit reached - results may be incomplete)' : '';
-      const hiddenText = !includeHidden && skippedHiddenNodes > 0 ? ', skipped ' + skippedHiddenNodes + ' hidden elements' : '';
-      const scopeText = includeHidden ? ' (including hidden)' : ' (visible only)';
-      
-      let html = '<div class="stats warning">' +
-        'Found ' + results.length + ' ' + elementType + ' without design tokens in ' + escapeHtml(searchScope.description) + scopeText + hiddenText + warningText +
-        '</div>';
 
+      const elementType = mode === 'color' ? 'color elements' : 'text elements';
+      const warningText = limited ? ' (scan limit reached \u2014 results may be incomplete)' : '';
+      const hiddenText = !includeHidden && skippedHiddenNodes > 0 ? ', skipped ' + skippedHiddenNodes + ' hidden elements' : '';
+      const scopeTxt = includeHidden ? ' (including hidden)' : ' (visible only)';
+
+      let html = '<div class="stats warning">Found ' + results.length + ' ' + elementType +
+        ' without design tokens in ' + escapeHtml(searchScope.description) + scopeTxt + hiddenText + warningText + '</div>';
       html += '<ul class="results-list">';
 
       for (let i = 0; i < results.length; i++) {
-        const result = results[i];
-        html += createResultItem(result, i, mode);
+        html += createResultItem(results[i], i, mode);
       }
 
       html += '</ul>';
@@ -937,216 +1048,605 @@
 
     function createResultItem(result, index, mode) {
       let iconHtml = '';
-      let detailsHtml = '';
-      let pathHtml = result.path && result.path.length > 0 
-        ? '<div class="result-path">' + escapeHtml(result.path.join(' > ')) + '</div>'
+      let tagsHtml = '';
+      const pathHtml = result.path && result.path.length > 0
+        ? '<div class="result-path">' + escapeHtml(result.path.join(' \u203A ')) + '</div>'
         : '';
-      
-      // Add hidden indicator if the element is hidden
-      let hiddenIndicator = result.isHidden ? '<span class="hidden-indicator">👁️‍🗨️ Hidden</span>' : '';
+      const hiddenTag = result.isHidden ? '<span class="result-tag hidden">\uD83D\uDC40 Hidden</span>' : '';
 
       if (mode === 'color') {
-        iconHtml = '<div class="result-icon color" style="background-color: ' + result.color + '"></div>';
-        detailsHtml = 
-          '<span class="result-type">' + result.type + '</span>' +
-          '<span class="result-property ' + result.property + '">' + result.property + '</span>' +
-          '<span class="color-hex">' + result.color + '</span>' +
-          hiddenIndicator;
+        iconHtml = '<div class="result-swatch" style="background-color:' + result.color + ';border:1px solid rgba(0,0,0,0.15);"></div>';
+        tagsHtml =
+          '<span class="result-tag type">' + result.type + '</span>' +
+          '<span class="result-tag ' + result.property + '">' + result.property + '</span>' +
+          '<span class="result-mono">' + result.color + '</span>' +
+          hiddenTag;
       } else {
-        iconHtml = '<div class="result-icon text">Aa</div>';
-        detailsHtml = 
-          '<span class="result-type">' + result.type + '</span>' +
-          '<span class="result-property text-style">text style</span>' +
-          '<span class="text-details">' + result.fontSize + ' ' + result.fontFamily + '</span>' +
-          hiddenIndicator;
+        iconHtml = '<div class="result-swatch text">Aa</div>';
+        tagsHtml =
+          '<span class="result-tag type">' + result.type + '</span>' +
+          '<span class="result-tag text-style">text style</span>' +
+          '<span class="result-mono">' + result.fontSize + ' ' + result.fontFamily + '</span>' +
+          hiddenTag;
       }
 
-      return '<li class="result-item" onclick="navigateToNode(\'' + result.id + '\', ' + index + ')">' +
-        '<div class="result-content">' +
+      return '<li class="result-item">' +
+        '<div class="result-main" onclick="navigateToNode(\'' + result.id + '\',' + index + ')">' +
           iconHtml +
-          '<div class="result-info">' +
+          '<div class="result-body">' +
             '<div class="result-name">' + escapeHtml(result.name || 'Unnamed') + '</div>' +
             pathHtml +
-            '<div class="result-details">' +
-              detailsHtml +
-            '</div>' +
+            '<div class="result-tags">' + tagsHtml + '</div>' +
           '</div>' +
+        '</div>' +
+        '<div class="result-actions">' +
+          '<button class="fix-btn" onclick="event.stopPropagation();openFixOverlay(' + index + ')">\uD83D\uDD27 Fix</button>' +
         '</div>' +
       '</li>';
     }
 
-    function renderError(error) {
-      content.innerHTML = 
-        '<div class="empty-state">' +
-          '<div class="empty-state-icon" style="color: #EF4444;">⚠</div>' +
-          '<p style="color: #EF4444;">' + escapeHtml(error) + '</p>' +
-        '</div>';
+    function renderAuditError(error) {
+      document.getElementById('auditContent').innerHTML =
+        '<div class="empty-state"><div class="empty-state-icon" style="color:#EF4444;">\u26A0</div><p style="color:#EF4444;">' + escapeHtml(error) + '</p></div>';
     }
-    
-    function escapeHtml(text) {
-      const div = document.createElement('div');
-      div.textContent = text;
-      return div.innerHTML;
+
+    // ============================================================
+    // FIX OVERLAY
+    // ============================================================
+    function openFixOverlay(resultIndex) {
+      fixResultIndex = resultIndex;
+      const result = currentResults[resultIndex];
+      fixMode = result.property === 'text-style' ? 'text' : 'color';
+
+      document.getElementById('fixOverlay').style.display = 'flex';
+      document.getElementById('fixSearch').value = '';
+
+      const list = document.getElementById('fixTokenList');
+      const compatible = getCompatibleTokens(fixMode);
+      if (compatible.length === 0) {
+        list.innerHTML = '<div class="fix-token-empty">No compatible tokens found. Create some in Figma first.</div>';
+      } else {
+        renderFixTokenList(compatible);
+      }
+
+      setTimeout(function() {
+        document.getElementById('fixSearch').focus();
+      }, 100);
+    }
+
+    function closeFixOverlay() {
+      document.getElementById('fixOverlay').style.display = 'none';
+      fixResultIndex = -1;
+    }
+    window.closeFixOverlay = closeFixOverlay;
+
+    function getCompatibleTokens(mode) {
+      if (mode === 'color') {
+        return availableTokens.filter(t => t.category === 'color');
+      }
+      return availableTokens.filter(t => t.category === 'text');
+    }
+
+    function renderFixTokenList(tokens) {
+      const search = document.getElementById('fixSearch').value.toLowerCase();
+      const filtered = tokens.filter(t => t.name.toLowerCase().includes(search));
+      const list = document.getElementById('fixTokenList');
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="fix-token-empty">No matching tokens</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(t =>
+        '<button class="fix-token-item" data-token-id="' + escapeHtmlAttr(t.id) + '">' +
+          createFixSwatchHtml(t) +
+          '<span class="fix-token-name">' + escapeHtml(t.name) + '</span>' +
+          (t.preview ? '<span class="fix-token-preview">' + escapeHtml(t.preview) + '</span>' : '') +
+        '</button>'
+      ).join('');
+
+      list.querySelectorAll('.fix-token-item').forEach(el => {
+        el.addEventListener('click', function() {
+          const tokenId = this.dataset.tokenId;
+          const token = filtered.find(t => t.id === tokenId);
+          if (token) applyFix(token);
+        });
+      });
+    }
+
+    function createFixSwatchHtml(token) {
+      if (token.category === 'color') {
+        if (token.preview) {
+          return '<div class="fix-token-swatch" style="background:' + token.preview + '"></div>';
+        }
+        return '<div class="fix-token-swatch" style="background:linear-gradient(135deg,#ccc,#eee);">\u25C9</div>';
+      }
+      if (token.category === 'text') {
+        return '<div class="fix-token-swatch" style="background:rgba(156,39,176,0.1);color:#9c27b0;font-weight:700;">T</div>';
+      }
+      return '<div class="fix-token-swatch">\u25C9</div>';
+    }
+
+    window.filterFixTokens = function() {
+      const compatible = getCompatibleTokens(fixMode);
+      renderFixTokenList(compatible);
+    };
+
+    function applyFix(token) {
+      const result = currentResults[fixResultIndex];
+      if (!result) return;
+
+      document.getElementById('fixOverlay').style.display = 'none';
+
+      parent.postMessage({
+        pluginMessage: {
+          type: 'fix-hardcoded',
+          nodeId: result.id,
+          tokenId: token.id,
+          tokenType: token.tokenType,
+          property: result.property,
+          index: result.property === 'fill' ? result.fillIndex : result.strokeIndex,
+          nodeName: result.name,
+          tokenName: token.name
+        }
+      }, '*');
+    }
+
+    function showFixSuccessNotification(nodeName, tokenName) {
+      const notification = document.createElement('div');
+      notification.style.cssText =
+        'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);' +
+        'background:linear-gradient(135deg,#16A14E,#059669);color:white;' +
+        'padding:20px 24px;border-radius:16px;font-size:14px;font-weight:600;' +
+        'text-align:center;z-index:10000;box-shadow:0 20px 40px rgba(22,163,74,0.3);' +
+        'animation:fixedNotificationIn 0.3s ease-out;max-width:280px;' +
+        'backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,0.2);';
+      notification.innerHTML =
+        '<div style="font-size:24px;margin-bottom:8px;">\u2705</div>' +
+        '<div style="margin-bottom:4px;">Applied!</div>' +
+        '<div style="font-size:12px;opacity:0.9;font-weight:400;">"' + escapeHtml(tokenName) + '"<br>to ' + escapeHtml(nodeName) + '</div>';
+      document.body.appendChild(notification);
+
+      triggerMiniCelebration();
+
+      setTimeout(function() {
+        notification.style.animation = 'fixedNotificationOut 0.3s ease-out forwards';
+        setTimeout(function() { if (notification.parentNode) notification.remove(); }, 300);
+      }, 2000);
+    }
+
+    // ============================================================
+    // SWAP TAB - Scope-based token filtering
+    // ============================================================
+    function requestScopeTokens() {
+      isScopeLoading = true;
+      document.getElementById('scopeUsageHint').textContent = 'Scanning tokens in current scope...';
+      usedTokenIds = null;
+      parent.postMessage({ pluginMessage: { type: 'get-scope-tokens' } }, '*');
+    }
+
+    // ============================================================
+    // SWAP TAB - Source Token
+    // ============================================================
+    function setSourceFilter(filter) {
+      sourceFilter = filter;
+      document.querySelectorAll('#sourceFilters .type-chip').forEach(f => {
+        f.classList.toggle('active', f.dataset.filter === filter);
+      });
+      renderSourceTokens();
+    }
+    window.setSourceFilter = setSourceFilter;
+
+    function renderSourceTokens() {
+      const list = document.getElementById('sourceTokenList');
+      sourceSearchText = document.getElementById('sourceSearch').value.toLowerCase();
+
+      if (usedTokenIds === null) {
+        list.innerHTML = '<div class="token-list-empty">Scanning tokens in scope...</div>';
+        return;
+      }
+
+      let tokens = availableTokens.filter(t => usedTokenIds.has(t.id));
+      if (sourceFilter !== 'all') {
+        tokens = tokens.filter(t => t.category === sourceFilter);
+      }
+      if (sourceSearchText) {
+        tokens = tokens.filter(t => t.name.toLowerCase().includes(sourceSearchText));
+      }
+
+      if (tokens.length === 0) {
+        list.innerHTML = '<div class="token-list-empty">No tokens used in current scope. Try a wider selection.</div>';
+        return;
+      }
+
+      list.innerHTML = tokens.map(t => {
+        const isSelected = selectedSourceToken && selectedSourceToken.id === t.id;
+        const swatch = createSwatchHtml(t);
+        return '<button class="token-item' + (isSelected ? ' selected' : '') + '" onclick="selectSourceToken(\'' + escapeHtmlAttr(t.id) + '\')">' +
+          swatch +
+          '<span class="token-label">' + escapeHtml(t.name) + '</span>' +
+          (t.preview ? '<span class="token-preview">' + escapeHtml(t.preview) + '</span>' : '') +
+          '<span class="token-badge">' + t.category + '</span>' +
+        '</button>';
+      }).join('');
+
+      list.dataset.renderedTokens = JSON.stringify(tokens.map(t => t.id));
+    }
+
+    function selectSourceToken(tokenId) {
+      const token = availableTokens.find(t => t.id === tokenId);
+      if (!token) return;
+
+      selectedSourceToken = token;
+      selectedTargetToken = null;
+      currentUsages = [];
+
+      document.getElementById('sourceSelected').innerHTML = '<span class="swap-selected-dot"></span> ' + token.name;
+      document.getElementById('sourceSelected').className = 'swap-selected has-token';
+      document.getElementById('targetSelected').textContent = 'No token selected';
+      document.getElementById('targetSelected').className = 'swap-selected';
+
+      renderSourceTokens();
+
+      targetFilter = token.category;
+      document.querySelectorAll('#targetFilters .type-chip').forEach(f => {
+        f.classList.toggle('active', f.dataset.filter === targetFilter);
+      });
+      renderTargetTokens();
+
+      const swapBtn = document.getElementById('swapButton');
+      swapBtn.disabled = true;
+      swapBtn.textContent = 'Scanning for usages...';
+
+      findTokenUsages();
+    }
+    window.selectSourceToken = selectSourceToken;
+
+    function createSwatchHtml(token) {
+      if (token.category === 'color') {
+        if (token.preview) {
+          return '<div class="token-swatch" style="background:' + token.preview + '"></div>';
+        }
+        return '<div class="token-swatch" style="background:linear-gradient(135deg,#ccc,#eee);">\u25C9</div>';
+      } else if (token.category === 'text') {
+        return '<div class="token-swatch" style="background:rgba(156,39,176,0.1);color:#9c27b0;font-weight:700;font-size:11px;">T</div>';
+      } else if (token.category === 'sizing') {
+        return '<div class="token-swatch" style="background:rgba(245,158,11,0.1);color:#F59E0B;font-weight:700;font-size:11px;">S</div>';
+      } else if (token.category === 'effects') {
+        return '<div class="token-swatch" style="background:rgba(139,92,246,0.1);color:#8B5CF6;font-weight:700;font-size:11px;">E</div>';
+      }
+      return '<div class="token-swatch" style="background:rgba(0,0,0,0.05);color:#999;font-size:11px;">\u25C9</div>';
+    }
+
+    // ============================================================
+    // SWAP TAB - Target Token
+    // ============================================================
+    function setTargetFilter(filter) {
+      targetFilter = filter;
+      document.querySelectorAll('#targetFilters .type-chip').forEach(f => {
+        f.classList.toggle('active', f.dataset.filter === filter);
+      });
+      renderTargetTokens();
+    }
+    window.setTargetFilter = setTargetFilter;
+
+    function renderTargetTokens() {
+      const list = document.getElementById('targetTokenList');
+      targetSearchText = document.getElementById('targetSearch').value.toLowerCase();
+
+      if (!selectedSourceToken) {
+        list.innerHTML = '<div class="token-list-empty">Select a source token first</div>';
+        return;
+      }
+
+      let tokens = availableTokens.filter(t => t.id !== selectedSourceToken.id);
+      if (targetFilter !== 'all') {
+        tokens = tokens.filter(t => t.category === targetFilter);
+      }
+      if (targetSearchText) {
+        tokens = tokens.filter(t => t.name.toLowerCase().includes(targetSearchText));
+      }
+
+      if (tokens.length === 0) {
+        list.innerHTML = '<div class="token-list-empty">No matching tokens</div>';
+        return;
+      }
+
+      list.innerHTML = tokens.map(t => {
+        const isSelected = selectedTargetToken && selectedTargetToken.id === t.id;
+        const swatch = createSwatchHtml(t);
+        return '<button class="token-item' + (isSelected ? ' selected' : '') + '" onclick="selectTargetToken(\'' + escapeHtmlAttr(t.id) + '\')">' +
+          swatch +
+          '<span class="token-label">' + escapeHtml(t.name) + '</span>' +
+          (t.preview ? '<span class="token-preview">' + escapeHtml(t.preview) + '</span>' : '') +
+          '<span class="token-badge">' + t.category + '</span>' +
+        '</button>';
+      }).join('');
+    }
+
+    function selectTargetToken(tokenId) {
+      const token = availableTokens.find(t => t.id === tokenId);
+      if (!token) return;
+      selectedTargetToken = token;
+
+      document.getElementById('targetSelected').innerHTML = '<span class="swap-selected-dot"></span> ' + token.name;
+      document.getElementById('targetSelected').className = 'swap-selected has-token';
+
+      renderTargetTokens();
+      updateSwapButton();
+    }
+    window.selectTargetToken = selectTargetToken;
+
+    // ============================================================
+    // SWAP TAB - Usage & Replace
+    // ============================================================
+    function findTokenUsages() {
+      if (!selectedSourceToken) return;
+      isFindingUsages = true;
+
+      document.getElementById('swapInfo').style.display = 'block';
+      document.getElementById('swapInfo').innerHTML = '<div class="swap-usages-loading">\uD83D\uDD0D Scanning for usages...</div>';
+
+      parent.postMessage({
+        pluginMessage: {
+          type: 'find-token-usage',
+          token: selectedSourceToken
+        }
+      }, '*');
+    }
+
+    function renderUsageResults() {
+      const info = document.getElementById('swapInfo');
+      info.style.display = 'block';
+
+      if (currentUsages.length === 0) {
+        info.innerHTML = '<div class="swap-info-count">No usages found for this token in the current scope</div>';
+      } else {
+        let detailsHtml = '';
+        const showCount = Math.min(currentUsages.length, 20);
+        for (let i = 0; i < showCount; i++) {
+          const u = currentUsages[i];
+          const pathStr = u.path && u.path.length > 0 ? u.path.join(' \u203A ') : '';
+          detailsHtml += '<div class="swap-info-detail">' +
+            '<strong>' + escapeHtml(u.name) + '</strong> ' +
+            '(' + u.property + ')' +
+            (pathStr ? ' \u2014 ' + escapeHtml(pathStr) : '') +
+          '</div>';
+        }
+        if (currentUsages.length > 20) {
+          detailsHtml += '<div class="swap-info-detail" style="color:#999;font-style:italic;">...and ' + (currentUsages.length - 20) + ' more</div>';
+        }
+
+        info.innerHTML =
+          '<div class="swap-info-count">Found ' + currentUsages.length + ' usage' + (currentUsages.length !== 1 ? 's' : '') + '</div>' +
+          '<div class="swap-info-details">' + detailsHtml + '</div>';
+      }
+
+      updateSwapButton();
+    }
+
+    function updateSwapButton() {
+      const btn = document.getElementById('swapButton');
+      if (isFindingUsages) {
+        btn.disabled = true;
+        btn.textContent = 'Scanning for usages...';
+      } else if (!selectedSourceToken) {
+        btn.disabled = true;
+        btn.textContent = 'Select a source token';
+      } else if (!selectedTargetToken) {
+        btn.disabled = true;
+        btn.textContent = 'Select a target token';
+      } else if (isReplacing) {
+        btn.disabled = true;
+        btn.textContent = 'Replacing...';
+      } else if (selectedSourceToken.id === selectedTargetToken.id) {
+        btn.disabled = true;
+        btn.textContent = 'Source and target must be different';
+      } else if (currentUsages.length === 0) {
+        btn.disabled = true;
+        btn.textContent = 'No usages found for this token in current scope';
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'Replace ' + currentUsages.length + ' usage' + (currentUsages.length !== 1 ? 's' : '');
+      }
+    }
+
+    document.getElementById('swapButton').addEventListener('click', function() {
+      if (isReplacing || this.disabled) return;
+      if (!selectedSourceToken || !selectedTargetToken || currentUsages.length === 0) return;
+
+      isReplacing = true;
+      this.disabled = true;
+      this.textContent = 'Replacing...';
+
+      parent.postMessage({
+        pluginMessage: {
+          type: 'replace-token',
+          usages: currentUsages,
+          targetToken: selectedTargetToken,
+          sourceName: selectedSourceToken.name,
+          targetName: selectedTargetToken.name
+        }
+      }, '*');
+    });
+
+    function showReplaceComplete(success, fail, sourceName, targetName) {
+      const notification = document.createElement('div');
+      notification.style.cssText =
+        'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);' +
+        'background:linear-gradient(135deg,#16A14E,#059669);color:white;' +
+        'padding:20px 24px;border-radius:16px;font-size:14px;font-weight:600;' +
+        'text-align:center;z-index:10000;box-shadow:0 20px 40px rgba(22,163,74,0.3);' +
+        'animation:fixedNotificationIn 0.3s ease-out;max-width:300px;' +
+        'backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,0.2);';
+      notification.innerHTML =
+        '<div style="font-size:24px;margin-bottom:8px;">\u2705</div>' +
+        '<div style="margin-bottom:4px;">Replace Complete!</div>' +
+        '<div style="font-size:12px;opacity:0.9;font-weight:400;">' +
+          success + ' replaced, ' + fail + ' failed<br>' +
+          '"' + escapeHtml(sourceName) + '" \u2192 "' + escapeHtml(targetName) + '"' +
+        '</div>';
+      document.body.appendChild(notification);
+      triggerMiniCelebration();
+
+      setTimeout(function() {
+        notification.style.animation = 'fixedNotificationOut 0.3s ease-out forwards';
+        setTimeout(function() { if (notification.parentNode) notification.remove(); }, 300);
+      }, 2500);
+
+      selectedSourceToken = null;
+      selectedTargetToken = null;
+      currentUsages = [];
+      renderSourceTokens();
+      renderTargetTokens();
+      document.getElementById('sourceSelected').textContent = 'No token selected';
+      document.getElementById('sourceSelected').className = 'swap-selected';
+      document.getElementById('targetSelected').textContent = 'No token selected';
+      document.getElementById('targetSelected').className = 'swap-selected';
+      document.getElementById('swapInfo').style.display = 'none';
+      updateSwapButton();
+    }
+
+    // ============================================================
+    // Celebration Effects
+    // ============================================================
+    function showFixedNotification(nodeName, resultData) {
+      const notification = document.createElement('div');
+      notification.style.cssText =
+        'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);' +
+        'background:linear-gradient(135deg,#16A14E,#059669);color:white;' +
+        'padding:20px 24px;border-radius:16px;font-size:14px;font-weight:600;' +
+        'text-align:center;z-index:10000;box-shadow:0 20px 40px rgba(22,163,74,0.3);' +
+        'animation:fixedNotificationIn 0.3s ease-out;max-width:280px;' +
+        'backdrop-filter:blur(10px);border:2px solid rgba(255,255,255,0.2);';
+      notification.innerHTML =
+        '<div style="font-size:24px;margin-bottom:8px;">\u2705</div>' +
+        '<div style="margin-bottom:4px;">Issue Fixed!</div>' +
+        '<div style="font-size:12px;opacity:0.9;font-weight:400;">"' +
+        escapeHtml(nodeName) + '" is now using design tokens</div>';
+      document.body.appendChild(notification);
+      setTimeout(function() { triggerMiniCelebration(); }, 100);
+      setTimeout(function() {
+        notification.style.animation = 'fixedNotificationOut 0.3s ease-out forwards';
+        setTimeout(function() { if (notification.parentNode) notification.remove(); }, 300);
+      }, 2500);
+    }
+
+    function triggerMiniCelebration() {
+      const container = document.getElementById('celebrationContainer');
+      const colors = ['#16A14E','#18A0FB','#8B5CF6','#F59E0B'];
+      const cx = 190, cy = 300;
+      for (let i = 0; i < 8; i++) {
+        const s = document.createElement('div');
+        s.className = 'particle sparkle-star';
+        const a = (i/8)*Math.PI*2;
+        const d = 30+Math.random()*20;
+        s.style.left=cx+'px'; s.style.top=cy+'px';
+        s.style.color=colors[Math.floor(Math.random()*colors.length)];
+        s.style.setProperty('--dx', Math.cos(a)*d+'px');
+        s.style.setProperty('--dy', Math.sin(a)*d+'px');
+        s.style.animationDuration='0.6s';
+        s.style.animationDelay=(Math.random()*0.1)+'s';
+        container.appendChild(s);
+      }
+      setTimeout(function() {
+        container.querySelectorAll('.sparkle-star').forEach(s => s.remove());
+      }, 1000);
     }
 
     function triggerEnhancedCelebration() {
-      const celebrationContainer = document.getElementById('celebrationContainer');
-      
-      // Clear any existing animations
-      celebrationContainer.innerHTML = '';
-      
-      // Add pulse effect to success state
+      const container = document.getElementById('celebrationContainer');
+      container.innerHTML = '';
       const successState = document.querySelector('.success-state');
       if (successState) {
         successState.classList.add('celebration-pulse');
-        setTimeout(function() {
-          successState.classList.remove('celebration-pulse');
-        }, 600);
+        setTimeout(function() { successState.classList.remove('celebration-pulse'); }, 600);
       }
-      
-      // Color palette for celebrations
-      const colors = [
-        '#16A14E', // Success green
-        '#18A0FB', // Primary blue  
-        '#8B5CF6', // Purple
-        '#F59E0B', // Amber
-        '#EF4444', // Red
-        '#EC4899', // Pink
-        '#10B981', // Emerald
-        '#3B82F6'  // Blue
-      ];
-      
-      const centerX = 190; // Middle of 380px width
-      const centerY = 300; // Middle of 600px height
-      
-      // 1. Sparkle stars burst
-      createSparkleBurst(celebrationContainer, centerX, centerY, colors);
-      
-      // 2. Confetti explosion
-      setTimeout(function() {
-        createConfettiBurst(celebrationContainer, centerX, centerY, colors);
-      }, 100);
-      
-      // 3. Firework particles
-      setTimeout(function() {
-        createFireworkBurst(celebrationContainer, centerX, centerY, colors);
-      }, 200);
-      
-      // 4. Shimmer effect
-      setTimeout(function() {
-        createShimmerEffect(celebrationContainer);
-      }, 300);
-      
-      // Clean up after animation completes
-      setTimeout(function() {
-        celebrationContainer.innerHTML = '';
-      }, 3000);
+      const colors = ['#16A14E','#18A0FB','#8B5CF6','#F59E0B','#EF4444','#EC4899','#10B981','#3B82F6'];
+      const cx = 190, cy = 300;
+      createSparkleBurst(container, cx, cy, colors);
+      setTimeout(function() { createConfettiBurst(container, cx, cy, colors); }, 100);
+      setTimeout(function() { createFireworkBurst(container, cx, cy, colors); }, 200);
+      setTimeout(function() { createShimmerEffect(container); }, 300);
+      setTimeout(function() { container.innerHTML = ''; }, 3000);
     }
 
-    function createSparkleBurst(container, centerX, centerY, colors) {
-      const sparkleCount = 20;
-      
-      for (let i = 0; i < sparkleCount; i++) {
-        const sparkle = document.createElement('div');
-        sparkle.className = 'particle sparkle-star';
-        
-        const angle = (i / sparkleCount) * Math.PI * 2;
-        const distance = 80 + Math.random() * 60;
-        const dx = Math.cos(angle) * distance;
-        const dy = Math.sin(angle) * distance;
-        
-        sparkle.style.left = centerX + 'px';
-        sparkle.style.top = centerY + 'px';
-        sparkle.style.color = colors[Math.floor(Math.random() * colors.length)];
-        sparkle.style.setProperty('--dx', dx + 'px');
-        sparkle.style.setProperty('--dy', dy + 'px');
-        sparkle.style.animationDuration = (0.8 + Math.random() * 0.4) + 's';
-        sparkle.style.animationDelay = (Math.random() * 0.2) + 's';
-        
-        container.appendChild(sparkle);
+    function createSparkleBurst(container, cx, cy, colors) {
+      for (let i = 0; i < 20; i++) {
+        const s = document.createElement('div');
+        s.className = 'particle sparkle-star';
+        const a = (i/20)*Math.PI*2, d = 80+Math.random()*60;
+        s.style.left=cx+'px'; s.style.top=cy+'px';
+        s.style.color=colors[Math.floor(Math.random()*colors.length)];
+        s.style.setProperty('--dx', Math.cos(a)*d+'px');
+        s.style.setProperty('--dy', Math.sin(a)*d+'px');
+        s.style.animationDuration=(0.8+Math.random()*0.4)+'s';
+        s.style.animationDelay=(Math.random()*0.2)+'s';
+        container.appendChild(s);
       }
     }
-    
-    function createConfettiBurst(container, centerX, centerY, colors) {
-      const confettiCount = 50;
-      const shapes = ['confetti-square', 'confetti-circle', 'confetti-triangle'];
-      
-      for (let i = 0; i < confettiCount; i++) {
-        const confetti = document.createElement('div');
-        const shape = shapes[Math.floor(Math.random() * shapes.length)];
-        confetti.className = 'particle ' + shape;
-        
-        const angle = Math.random() * Math.PI * 2;
-        const distance = 100 + Math.random() * 150;
-        const dx = Math.cos(angle) * distance;
-        const dy = Math.sin(angle) * distance;
-        
-        confetti.style.left = centerX + 'px';
-        confetti.style.top = centerY + 'px';
-        confetti.style.color = colors[Math.floor(Math.random() * colors.length)];
-        confetti.style.setProperty('--dx', dx + 'px');
-        confetti.style.setProperty('--dy', dy + 'px');
-        confetti.style.setProperty('--rotation', (360 + Math.random() * 720) + 'deg');
-        confetti.style.animationDuration = (1.2 + Math.random() * 0.8) + 's';
-        confetti.style.animationDelay = (Math.random() * 0.3) + 's';
-        
-        container.appendChild(confetti);
+
+    function createConfettiBurst(container, cx, cy, colors) {
+      const shapes = ['confetti-square','confetti-circle','confetti-triangle'];
+      for (let i = 0; i < 50; i++) {
+        const c = document.createElement('div');
+        c.className = 'particle ' + shapes[Math.floor(Math.random()*shapes.length)];
+        const a = Math.random()*Math.PI*2, d = 100+Math.random()*150;
+        c.style.left=cx+'px'; c.style.top=cy+'px';
+        c.style.color=colors[Math.floor(Math.random()*colors.length)];
+        c.style.setProperty('--dx', Math.cos(a)*d+'px');
+        c.style.setProperty('--dy', Math.sin(a)*d+'px');
+        c.style.setProperty('--rotation', (360+Math.random()*720)+'deg');
+        c.style.animationDuration=(1.2+Math.random()*0.8)+'s';
+        c.style.animationDelay=(Math.random()*0.3)+'s';
+        container.appendChild(c);
       }
     }
-    
-    function createFireworkBurst(container, centerX, centerY, colors) {
-      // Create multiple firework centers
-      const fireworkCenters = [
-        { x: centerX - 80, y: centerY - 60 },
-        { x: centerX + 80, y: centerY - 60 },
-        { x: centerX - 60, y: centerY + 70 },
-        { x: centerX + 60, y: centerY + 70 },
-        { x: centerX, y: centerY - 100 }
+
+    function createFireworkBurst(container, cx, cy, colors) {
+      const centers = [
+        {x:cx-80,y:cy-60},{x:cx+80,y:cy-60},
+        {x:cx-60,y:cy+70},{x:cx+60,y:cy+70},{x:cx,y:cy-100}
       ];
-      
-      for (let centerIndex = 0; centerIndex < fireworkCenters.length; centerIndex++) {
-        const center = fireworkCenters[centerIndex];
+      centers.forEach(function(center, ci) {
         setTimeout(function() {
-          const particleCount = 15;
-          const color = colors[centerIndex % colors.length];
-          
-          for (let i = 0; i < particleCount; i++) {
-            const particle = document.createElement('div');
-            particle.className = 'particle firework-particle';
-            
-            const angle = (i / particleCount) * Math.PI * 2;
-            const distance = 40 + Math.random() * 30;
-            const dx = Math.cos(angle) * distance;
-            const dy = Math.sin(angle) * distance;
-            
-            particle.style.left = center.x + 'px';
-            particle.style.top = center.y + 'px';
-            particle.style.background = color;
-            particle.style.setProperty('--dx', dx + 'px');
-            particle.style.setProperty('--dy', dy + 'px');
-            particle.style.animationDuration = (0.6 + Math.random() * 0.4) + 's';
-            particle.style.animationDelay = (Math.random() * 0.1) + 's';
-            
-            container.appendChild(particle);
+          for (let i = 0; i < 15; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle firework-particle';
+            const a = (i/15)*Math.PI*2, d = 40+Math.random()*30;
+            p.style.left=center.x+'px'; p.style.top=center.y+'px';
+            p.style.background=colors[ci%colors.length];
+            p.style.setProperty('--dx', Math.cos(a)*d+'px');
+            p.style.setProperty('--dy', Math.sin(a)*d+'px');
+            p.style.animationDuration=(0.6+Math.random()*0.4)+'s';
+            p.style.animationDelay=(Math.random()*0.1)+'s';
+            container.appendChild(p);
           }
-        }, centerIndex * 150);
-      }
-    }
-    
-    function createShimmerEffect(container) {
-      const shimmer = document.createElement('div');
-      shimmer.className = 'shimmer-overlay';
-      container.appendChild(shimmer);
-      
-      setTimeout(function() {
-        if (shimmer.parentNode) {
-          shimmer.remove();
-        }
-      }, 1500);
+        }, ci*150);
+      });
     }
 
-    // Global functions for onclick handlers
-    window.navigateToNode = navigateToNode;
+    function createShimmerEffect(container) {
+      const s = document.createElement('div');
+      s.className = 'shimmer-overlay';
+      container.appendChild(s);
+      setTimeout(function() { if (s.parentNode) s.remove(); }, 1500);
+    }
+
+    // ============================================================
+    // Utilities
+    // ============================================================
+    function escapeHtml(text) {
+      if (typeof text !== 'string') return String(text || '');
+      const d = document.createElement('div');
+      d.textContent = text;
+      return d.innerHTML;
+    }
+
+    function escapeHtmlAttr(text) {
+      if (typeof text !== 'string') return String(text || '');
+      return text.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
   </script>
 </body>
 </html>
