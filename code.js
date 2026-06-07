@@ -1,4 +1,4 @@
-figma.showUI(__html__, { width: 380, height: 600 });
+figma.showUI(__html__, { width: 560, height: 860 });
 
 // ============================================================
 // Existing utility functions (unchanged)
