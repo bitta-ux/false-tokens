@@ -246,6 +246,35 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .refresh-tokens-btn {
+      margin-left: auto;
+      flex-shrink: 0;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      transition: background 0.12s var(--ease), color 0.12s var(--ease);
+    }
+    .refresh-tokens-btn:hover {
+      background: var(--surface);
+      color: var(--text-primary);
+    }
+    .refresh-tokens-btn:active {
+      transform: scale(0.92);
+    }
+    .refresh-tokens-btn.spinning {
+      animation: spin 0.6s linear;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
     .scope-icon {
       width: 26px;
       height: 26px;
@@ -1067,6 +1096,7 @@
         <div class="scope-info" id="scopeInfo">
           <span class="scope-icon" id="scopeIcon">&#x1F4C4;</span>
           <span id="scopeText">Loading...</span>
+          <button class="refresh-tokens-btn" id="refreshTokensBtn" title="Refresh tokens">&#x21BB;</button>
         </div>
         <div class="audit-controls">
           <div class="mode-selector">
@@ -1106,6 +1136,7 @@
       <div class="scope-info" id="swapScopeInfo">
         <span class="scope-icon" id="swapScopeIcon">&#x1F4C4;</span>
         <span id="swapScopeText">Loading...</span>
+        <button class="refresh-tokens-btn" id="swapRefreshTokensBtn" title="Refresh tokens">&#x21BB;</button>
       </div>
       <div class="swap-container" id="swapContainer">
         <div class="swap-section">
@@ -1192,6 +1223,8 @@
     // Fix overlay state
     let fixResultIndex = -1;
     let fixMode = 'color';
+    let pendingFixIndex = -1;
+    let isLoadingTokens = false;
 
     // ============================================================
     // Debounce
@@ -1250,12 +1283,40 @@
         }
       }
 
-      // --- Tokens list ---
+      // --- Tokens list (style tokens — sync, immediate) ---
       if (msg.type === 'tokens-list') {
         availableTokens = msg.tokens || [];
+        isLoadingTokens = false;
+        console.log('[False Tokens] tokens-list received:', availableTokens.length, 'tokens, text:', availableTokens.filter(t => t.category === 'text').length);
+        if (pendingFixIndex >= 0 && pendingFixIndex < currentResults.length) {
+          const idx = pendingFixIndex;
+          pendingFixIndex = -1;
+          openFixOverlay(idx);
+        }
         if (currentTab === 'swap') {
           requestScopeTokens();
           renderTargetTokens();
+        }
+      }
+
+      // --- Variables list (async, appended) ---
+      if (msg.type === 'variables-list') {
+        const vars = msg.tokens || [];
+        const existingIds = new Set(availableTokens.map(t => t.id));
+        const newVars = vars.filter(v => !existingIds.has(v.id));
+        if (newVars.length > 0) {
+          availableTokens = availableTokens.concat(newVars);
+          if (currentTab === 'swap') {
+            requestScopeTokens();
+            renderTargetTokens();
+          }
+          const fixOverlay = document.getElementById('fixOverlay');
+          if (fixOverlay.style.display === 'flex' && fixResultIndex >= 0) {
+            const compatible = getCompatibleTokens(fixMode);
+            if (compatible.length > 0) {
+              renderFixTokenList(compatible);
+            }
+          }
         }
       }
 
@@ -1282,6 +1343,11 @@
         } else {
           renderAuditResults(msg.results, msg.mode, msg.searchScope, msg.processedNodes, msg.limited, msg.skippedHiddenNodes, msg.includeHidden);
         }
+      }
+
+      // --- Token loading warnings ---
+      if (msg.type === 'token-warning') {
+        console.warn('Token warning:', msg.message);
       }
 
       // --- Issue fixed ---
@@ -1379,6 +1445,25 @@
           includeHidden: includeHidden
         }
       }, '*');
+    });
+
+    function refreshTokens(btn) {
+      if (btn.dataset.loading === '1') return;
+      btn.dataset.loading = '1';
+      btn.classList.add('spinning');
+      isLoadingTokens = true;
+      parent.postMessage({ pluginMessage: { type: 'get-tokens' } }, '*');
+      setTimeout(function() {
+        btn.classList.remove('spinning');
+        btn.dataset.loading = '0';
+      }, 600);
+    }
+
+    document.getElementById('refreshTokensBtn').addEventListener('click', function() {
+      refreshTokens(this);
+    });
+    document.getElementById('swapRefreshTokensBtn').addEventListener('click', function() {
+      refreshTokens(this);
     });
 
     function getSelectedMode() {
@@ -1496,9 +1581,38 @@
       document.getElementById('fixSearch').value = '';
 
       const list = document.getElementById('fixTokenList');
+      const textCount = availableTokens.filter(t => t.category === 'text').length;
+      console.log('[False Tokens] openFixOverlay | availableTokens:', availableTokens.length, '| text tokens:', textCount, '| fixMode:', fixMode);
       const compatible = getCompatibleTokens(fixMode);
+
       if (compatible.length === 0) {
-        list.innerHTML = '<div class="fix-token-empty">No compatible tokens found. Create some in Figma first.</div>';
+        if (availableTokens.length === 0) {
+          if (isLoadingTokens) {
+            list.innerHTML = '<div class="fix-token-empty">Loading tokens...</div>';
+            pendingFixIndex = resultIndex;
+            return;
+          }
+          list.innerHTML = '<div class="fix-token-empty">Loading tokens...</div>';
+          pendingFixIndex = resultIndex;
+          isLoadingTokens = true;
+          parent.postMessage({ pluginMessage: { type: 'get-tokens' } }, '*');
+          return;
+        }
+        if (fixMode === 'text' && availableTokens.length > 0) {
+          const cats = {};
+          availableTokens.forEach(t => { cats[t.category] = (cats[t.category] || 0) + 1; });
+          const summary = Object.entries(cats).map(([k, v]) => k + ': ' + v).join(', ');
+          list.innerHTML = '<div class="fix-token-empty">' +
+            'No text styles found.<br>' +
+            '<span style="font-size:10px;display:block;margin-top:6px;color:var(--text-muted);">Available tokens: ' + summary + '</span>' +
+            '<br>' +
+            '<span style="font-size:11px;">Create local text styles in Figma, then:</span>' +
+            '<button onclick="event.stopPropagation();pendingFixIndex=' + resultIndex + ';refreshTokens(document.getElementById(\'refreshTokensBtn\'))" ' +
+            'style="margin-top:10px;padding:6px 14px;background:var(--accent);color:#fff;border:none;border-radius:6px;cursor:pointer;font-size:11px;">Retry &#x21BB;</button>' +
+          '</div>';
+        } else {
+          list.innerHTML = '<div class="fix-token-empty">No compatible tokens found. Create some in Figma first.</div>';
+        }
       } else {
         renderFixTokenList(compatible);
       }
@@ -1511,6 +1625,7 @@
     function closeFixOverlay() {
       document.getElementById('fixOverlay').style.display = 'none';
       fixResultIndex = -1;
+      pendingFixIndex = -1;
     }
     window.closeFixOverlay = closeFixOverlay;
 
@@ -1562,6 +1677,7 @@
     }
 
     window.filterFixTokens = function() {
+      if (pendingFixIndex >= 0) return;
       const compatible = getCompatibleTokens(fixMode);
       renderFixTokenList(compatible);
     };

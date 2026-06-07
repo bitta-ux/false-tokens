@@ -288,12 +288,12 @@ async function checkIfIssuePersists(node, resultData) {
 // NEW: Token Discovery
 // ============================================================
 
-async function getAllTokens() {
+async function getStyleTokens() {
   const tokens = [];
 
   // Local paint styles
   try {
-    const paintStyles = figma.getLocalPaintStyles();
+    const paintStyles = await figma.getLocalPaintStylesAsync();
     for (const style of paintStyles) {
       let previewColor = '';
       if (style.paints && style.paints.length > 0 && style.paints[0].type === 'SOLID') {
@@ -313,12 +313,15 @@ async function getAllTokens() {
 
   // Local text styles
   try {
-    const textStyles = figma.getLocalTextStyles();
+    const textStyles = await figma.getLocalTextStylesAsync();
+    console.log('[False Tokens] getStyleTokens: found', textStyles.length, 'local text styles');
     for (const style of textStyles) {
       let preview = '';
       try {
         preview = `${style.fontSize || ''} ${(style.fontName && style.fontName.family) || ''}`;
-      } catch (e) {}
+      } catch (e) {
+        console.log(`Warning: could not read font info for text style "${style.name}"`);
+      }
       tokens.push({
         id: style.id,
         name: style.name,
@@ -328,11 +331,14 @@ async function getAllTokens() {
         description: style.description || ''
       });
     }
-  } catch (e) { console.log('Error loading text styles:', e); }
+  } catch (e) {
+    console.log('Error loading text styles:', e);
+    try { figma.ui.postMessage({ type: 'token-warning', message: 'Failed to load some text styles: ' + e.message }); } catch (e2) {}
+  }
 
   // Local effect styles
   try {
-    const effectStyles = figma.getLocalEffectStyles();
+    const effectStyles = await figma.getLocalEffectStylesAsync();
     for (const style of effectStyles) {
       tokens.push({
         id: style.id,
@@ -345,7 +351,11 @@ async function getAllTokens() {
     }
   } catch (e) { console.log('Error loading effect styles:', e); }
 
-  // Variables (COLOR, FLOAT, STRING, BOOLEAN)
+  return tokens;
+}
+
+async function getVariableTokens() {
+  const tokens = [];
   try {
     const collections = await figma.variables.getLocalVariableCollectionsAsync();
     for (const collection of collections) {
@@ -385,8 +395,12 @@ async function getAllTokens() {
   } catch (e) {
     console.log('Variables API not available:', e.message);
   }
-
   return tokens;
+}
+
+async function getAllTokens() {
+  const styleTokens = await getStyleTokens();
+  return styleTokens;
 }
 
 // ============================================================
@@ -580,30 +594,40 @@ async function applyTokenToNode(nodeId, tokenId, tokenType, property, index) {
 
   if (tokenType === 'paint-style') {
     if (property === 'fill' && 'fills' in node) {
-      const fills = node.fills.slice();
-      if (index !== undefined && index >= 0 && index < fills.length) {
-        fills[index] = Object.assign({}, fills[index], { fillStyleId: tokenId });
-        node.fills = fills;
-      } else if (fills.length > 0) {
+      if (index !== undefined && index >= 0) {
+        try { await node.setFillStyleIdAsync(tokenId, index); } catch (e) {
+          const fills = node.fills.slice();
+          fills[index] = Object.assign({}, fills[index], { fillStyleId: tokenId });
+          await node.setFillsAsync(fills);
+        }
+      } else {
+        const fills = node.fills.slice();
         for (let i = 0; i < fills.length; i++) {
           if (fills[i].type === 'SOLID') {
-            fills[i] = Object.assign({}, fills[i], { fillStyleId: tokenId });
+            try { await node.setFillStyleIdAsync(tokenId, i); } catch (e2) {
+              fills[i] = Object.assign({}, fills[i], { fillStyleId: tokenId });
+            }
           }
         }
-        node.fills = fills;
+        await node.setFillsAsync(fills);
       }
     } else if (property === 'stroke' && 'strokes' in node) {
-      const strokes = node.strokes.slice();
-      if (index !== undefined && index >= 0 && index < strokes.length) {
-        strokes[index] = Object.assign({}, strokes[index], { strokeStyleId: tokenId });
-        node.strokes = strokes;
-      } else if (strokes.length > 0) {
+      if (index !== undefined && index >= 0) {
+        try { await node.setStrokeStyleIdAsync(tokenId, index); } catch (e) {
+          const strokes = node.strokes.slice();
+          strokes[index] = Object.assign({}, strokes[index], { strokeStyleId: tokenId });
+          await node.setStrokesAsync(strokes);
+        }
+      } else {
+        const strokes = node.strokes.slice();
         for (let i = 0; i < strokes.length; i++) {
           if (strokes[i].type === 'SOLID') {
-            strokes[i] = Object.assign({}, strokes[i], { strokeStyleId: tokenId });
+            try { await node.setStrokeStyleIdAsync(tokenId, i); } catch (e2) {
+              strokes[i] = Object.assign({}, strokes[i], { strokeStyleId: tokenId });
+            }
           }
         }
-        node.strokes = strokes;
+        await node.setStrokesAsync(strokes);
       }
     }
     return true;
@@ -611,14 +635,14 @@ async function applyTokenToNode(nodeId, tokenId, tokenType, property, index) {
 
   if (tokenType === 'text-style') {
     if (node.type === 'TEXT') {
-      node.textStyleId = tokenId;
+      await node.setTextStyleIdAsync(tokenId);
       return true;
     }
     return false;
   }
 
   if (tokenType === 'effect-style') {
-    node.effectStyleId = tokenId;
+    await node.setEffectStyleIdAsync(tokenId);
     return true;
   }
 
@@ -630,14 +654,15 @@ async function applyTokenToNode(nodeId, tokenId, tokenType, property, index) {
         paints[index] = Object.assign({}, paints[index], {
           boundVariables: Object.assign({}, existingBV, { color: { type: 'VARIABLE_ALIAS', id: tokenId } })
         });
-        if (property === 'fill') node.fills = paints;
-        else node.strokes = paints;
+        if (property === 'fill') await node.setFillsAsync(paints);
+        else await node.setStrokesAsync(paints);
       }
     } else if (property && property.startsWith('bound:')) {
       var propName = property.replace('bound:', '');
       var existingBVs = node.boundVariables || {};
-      node.boundVariables = Object.assign({}, existingBVs);
-      node.boundVariables[propName] = { type: 'VARIABLE_ALIAS', id: tokenId };
+      var bv = Object.assign({}, existingBVs);
+      bv[propName] = { type: 'VARIABLE_ALIAS', id: tokenId };
+      await node.setBoundVariableAsync(propName, tokenId);
     }
     return true;
   }
@@ -729,13 +754,30 @@ figma.ui.onmessage = async (msg) => {
     figma.closePlugin();
   }
 
-  // --- NEW: get-tokens ---
+  // --- NEW: get-tokens (styles then variables) ---
   if (msg.type === 'get-tokens') {
     try {
-      const tokens = await getAllTokens();
-      figma.ui.postMessage({ type: 'tokens-list', tokens: tokens });
+      const styleTokens = await getStyleTokens();
+      figma.ui.postMessage({ type: 'tokens-list', tokens: styleTokens });
+      getVariableTokens().then(varTokens => {
+        if (varTokens.length > 0) {
+          figma.ui.postMessage({ type: 'variables-list', tokens: varTokens });
+        }
+      }).catch(e => {
+        console.log('Async variable loading failed:', e.message);
+      });
     } catch (e) {
       figma.ui.postMessage({ type: 'error', message: 'Failed to load tokens: ' + e.message });
+    }
+  }
+
+  // --- Separate request for variables only ---
+  if (msg.type === 'get-variables') {
+    try {
+      const varTokens = await getVariableTokens();
+      figma.ui.postMessage({ type: 'variables-list', tokens: varTokens });
+    } catch (e) {
+      console.log('Variable loading failed:', e.message);
     }
   }
 
