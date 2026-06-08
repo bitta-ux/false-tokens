@@ -1,0 +1,1882 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Design Tokens (from DESIGN.md) ── */
+    :root {
+      --accent:        #5b63fe;
+      --accent-hover:  #4249e0;
+      --bg-dark:       #0a0a0a;
+      --surface:       #f4f4f5;
+      --background:    #ffffff;
+      --border:        #e4e4e7;
+      --border-dark:   #2a2a2a;
+      --text-primary:  #09090b;
+      --text-secondary:#71717a;
+      --text-muted:    #a1a1aa;
+      --text-inverse:  #fafafa;
+      --green:         #22c55e;
+      --green-dark:    #16a34a;
+      --amber:         #d97706;
+      --purple:        #a78bfa;
+      --red:           #ef4444;
+      --blue-accent:   #38bdf8;
+      /* radii */
+      --r-sm:  6px;
+      --r-md:  8px;
+      --r-lg:  12px;
+      --r-pill:999px;
+      /* shadows */
+      --shadow-card: 0 1px 3px rgba(0,0,0,0.06);
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ── Base ── */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      background: var(--background);
+      min-height: 100vh;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Particles / Celebration ── */
+    .celebration-container { position: fixed; inset: 0; pointer-events: none; z-index: 9999; }
+    .particle { position: fixed; pointer-events: none; }
+    .sparkle-star      { width:6px; height:6px; border-radius:50%; animation:sparkle-burst ease-out forwards; }
+    .confetti-square   { width:6px; height:6px; animation:confetti-burst ease-out forwards; }
+    .confetti-circle   { width:5px; height:5px; border-radius:50%; animation:confetti-burst ease-out forwards; }
+    .confetti-triangle {
+      width:0; height:0;
+      border-left:4px solid transparent; border-right:4px solid transparent;
+      border-bottom:7px solid currentColor; background:transparent !important;
+      animation:confetti-burst ease-out forwards;
+    }
+    .firework-particle { width:4px; height:4px; border-radius:50%; animation:firework-burst ease-out forwards; }
+
+    @keyframes sparkle-burst {
+      0%   { opacity:1; transform:translate(0,0) scale(0) rotate(0deg); }
+      15%  { opacity:1; transform:translate(var(--dx),var(--dy)) scale(1.2) rotate(180deg); }
+      100% { opacity:0; transform:translate(calc(var(--dx)*2),calc(var(--dy)*2)) scale(0.3) rotate(720deg); }
+    }
+    @keyframes confetti-burst {
+      0%   { opacity:1; transform:translate(0,0) scale(1) rotate(0deg); }
+      100% { opacity:0; transform:translate(var(--dx),var(--dy)) scale(0.2) rotate(var(--rotation)); }
+    }
+    @keyframes firework-burst {
+      0%   { opacity:1; transform:translate(0,0) scale(1); box-shadow:0 0 2px currentColor; }
+      100% { opacity:0; transform:translate(var(--dx),var(--dy)) scale(0); box-shadow:0 0 10px currentColor; }
+    }
+    .shimmer-overlay {
+      position:absolute; top:0; left:-100%; width:100%; height:100%;
+      background:linear-gradient(90deg,transparent 0%,rgba(255,255,255,0.4) 50%,transparent 100%);
+      animation:shimmer 1.5s ease-out;
+    }
+    @keyframes shimmer { 0%{left:-100%} 100%{left:100%} }
+    .celebration-pulse { animation:celebration-pulse 0.6s ease-out; }
+    @keyframes celebration-pulse {
+      0%  { transform:scale(1); filter:brightness(1); }
+      50% { transform:scale(1.05); filter:brightness(1.2); box-shadow:0 8px 32px rgba(34,197,94,0.4); }
+      100%{ transform:scale(1); filter:brightness(1); }
+    }
+    @keyframes fixedNotificationIn {
+      0%   { opacity:0; transform:translate(-50%,-50%) scale(0.8); }
+      100% { opacity:1; transform:translate(-50%,-50%) scale(1); }
+    }
+    @keyframes fixedNotificationOut {
+      0%   { opacity:1; transform:translate(-50%,-50%) scale(1); }
+      100% { opacity:0; transform:translate(-50%,-50%) scale(0.9); }
+    }
+
+    /* ── App Shell ── */
+    .app { display:flex; flex-direction:column; height:100vh; }
+
+    /* ────────────────────────────────────────────
+       HEADER  (dark nav — DESIGN.md nav-bar spec)
+    ──────────────────────────────────────────── */
+    .header {
+      padding: 14px 16px 0;
+      background: rgba(10,10,10,0.92);
+      backdrop-filter: saturate(180%) blur(16px);
+      -webkit-backdrop-filter: saturate(180%) blur(16px);
+      border-bottom: 1px solid var(--border-dark);
+      flex-shrink: 0;
+    }
+
+    /* Logo / title row */
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-logo {
+      width: 28px; height: 28px;
+      background: var(--accent);
+      border-radius: var(--r-md);
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .header-logo svg { display: block; }
+    .header-text { flex: 1; }
+    .header-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-inverse);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .header-title span { color: var(--accent); }
+    .header-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+      letter-spacing: 0;
+      line-height: 1.4;
+    }
+
+    /* Tab bar */
+    .header-tabs {
+      display: flex;
+      margin-top: 12px;
+    }
+    .tab {
+      flex: 1;
+      padding: 9px 4px;
+      background: transparent;
+      border: none;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: color 0.15s var(--ease);
+      position: relative;
+      font-family: inherit;
+      letter-spacing: -0.01em;
+    }
+    .tab:hover { color: rgba(250,250,250,0.75); }
+    .tab.active {
+      color: var(--text-inverse);
+      font-weight: 600;
+    }
+    .tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 12%; right: 12%;
+      height: 2px;
+      background: var(--accent);
+      border-radius: 2px 2px 0 0;
+    }
+
+    /* ────────────────────────────────────────────
+       TAB CONTENT  (white body)
+    ──────────────────────────────────────────── */
+    .tab-content {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      min-height: 0;
+      background: var(--background);
+    }
+    .tab-content.active { display: flex; }
+
+    /* ── Scope Info bar ── */
+    .scope-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 12px 14px 0;
+      padding: 8px 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+    .scope-icon {
+      width: 20px; height: 20px;
+      border-radius: var(--r-sm);
+      background: var(--background);
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+
+    /* ── Audit Controls ── */
+    .audit-section {
+      padding: 10px 14px 0;
+      flex-shrink: 0;
+    }
+    .audit-controls {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    /* Segmented control (Colors / Text) */
+    .mode-selector {
+      display: flex;
+      flex: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      padding: 3px;
+      gap: 2px;
+    }
+    .mode-option { flex: 1; }
+    .mode-option input { position:absolute; opacity:0; width:0; height:0; }
+    .mode-option label {
+      display: block;
+      text-align: center;
+      padding: 7px 0;
+      border-radius: var(--r-sm);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.18s var(--ease);
+      line-height: 1.2;
+    }
+    .mode-option input:checked + label {
+      background: var(--background);
+      color: var(--text-primary);
+      font-weight: 600;
+      box-shadow: var(--shadow-card);
+    }
+
+    /* Scan button */
+    .scan-btn {
+      background: var(--accent);
+      color: var(--text-inverse);
+      border: none;
+      border-radius: var(--r-md);
+      padding: 0 18px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s var(--ease), box-shadow 0.15s var(--ease);
+      white-space: nowrap;
+      font-family: inherit;
+      letter-spacing: -0.01em;
+    }
+    .scan-btn:hover:not(:disabled) {
+      background: var(--accent-hover);
+      box-shadow: 0 4px 12px rgba(91,99,254,0.28);
+    }
+    .scan-btn:disabled {
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      border: 1px solid var(--border);
+    }
+
+    /* Toggle row */
+    .audit-options {
+      display: flex;
+      align-items: center;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .toggle-option {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      font-size: 12px;
+      color: var(--text-secondary);
+      user-select: none;
+    }
+    .toggle-option input { position:absolute; opacity:0; width:0; height:0; }
+    .toggle-slider {
+      position: relative;
+      width: 36px; height: 20px;
+      background: var(--border);
+      border-radius: var(--r-pill);
+      transition: background 0.18s var(--ease);
+      flex-shrink: 0;
+    }
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: white;
+      top: 3px; left: 3px;
+      transition: transform 0.18s var(--ease);
+      box-shadow: 0 1px 2px rgba(0,0,0,0.18);
+    }
+    .toggle-option input:checked + .toggle-slider { background: var(--accent); }
+    .toggle-option input:checked + .toggle-slider::before { transform: translateX(16px); }
+
+    /* ── Shared content scroll area ── */
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 72px;
+    }
+
+    /* ── Loading ── */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 80px;
+      color: var(--text-secondary);
+      font-size: 12px;
+      background: var(--surface);
+      border-radius: var(--r-lg);
+      border: 1px solid var(--border);
+      gap: 6px;
+    }
+
+    /* ── Help card ── */
+    .help-card {
+      padding: 14px 16px;
+      background: var(--surface);
+      border-radius: var(--r-lg);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+    .help-card strong { color: var(--text-primary); font-weight: 600; }
+    .help-card code {
+      background: var(--background);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+
+    /* ── Empty / success states ── */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 20px;
+      background: var(--surface);
+      border-radius: var(--r-lg);
+      border: 1px solid var(--border);
+      text-align: center;
+      gap: 2px;
+    }
+    .empty-state-icon { font-size: 32px; margin-bottom: 8px; opacity: 0.65; }
+    .empty-state p { color: var(--text-secondary); font-size: 12px; line-height: 1.5; }
+    .empty-state p:first-of-type { font-size: 13px; font-weight: 600; color: var(--text-primary); }
+    .success-state {
+      background: rgba(34,197,94,0.05);
+      border-color: rgba(34,197,94,0.18);
+    }
+    .success-state p:first-of-type { color: var(--green); }
+
+    /* ── Stats bar ── */
+    .stats {
+      padding: 7px 12px;
+      background: var(--surface);
+      border-radius: var(--r-md);
+      font-size: 11px;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+    .stats.warning { background: rgba(217,119,6,0.05); color: var(--amber); border-color: rgba(217,119,6,0.18); }
+    .stats.success  { background: rgba(34,197,94,0.05);  color: var(--green); border-color: rgba(34,197,94,0.18); }
+
+    /* ── Results list ── */
+    .results-list { list-style: none; display: flex; flex-direction: column; gap: 6px; }
+
+    .result-item {
+      background: var(--background);
+      border-radius: var(--r-md);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+    }
+    .result-item:hover {
+      border-color: #c4c4c8;
+      box-shadow: var(--shadow-card);
+    }
+
+    .result-main {
+      display: flex;
+      align-items: center;
+      padding: 10px 12px;
+      cursor: pointer;
+      gap: 10px;
+    }
+
+    .result-swatch {
+      width: 26px; height: 26px;
+      border-radius: var(--r-sm);
+      flex-shrink: 0;
+      border: 1px solid rgba(0,0,0,0.08);
+    }
+    .result-swatch.text {
+      background: rgba(167,139,250,0.08);
+      color: var(--purple);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700;
+      border-color: rgba(167,139,250,0.2);
+    }
+
+    .result-body { flex: 1; min-width: 0; }
+    .result-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .result-path {
+      font-size: 10px;
+      color: var(--text-muted);
+      margin-top: 1px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .result-tags {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+      margin-top: 5px;
+    }
+    .result-tag {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: var(--r-pill);
+      font-size: 9px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .result-tag.type       { background: rgba(91,99,254,0.07);  color: var(--accent); border: 1px solid rgba(91,99,254,0.15); }
+    .result-tag.fill       { background: rgba(239,68,68,0.07);  color: var(--red);    border: 1px solid rgba(239,68,68,0.15); }
+    .result-tag.stroke     { background: rgba(217,119,6,0.07);  color: var(--amber);  border: 1px solid rgba(217,119,6,0.15); }
+    .result-tag.text-style { background: rgba(167,139,250,0.07);color: var(--purple); border: 1px solid rgba(167,139,250,0.15); }
+    .result-tag.hidden     { background: rgba(113,113,122,0.07);color: var(--text-secondary); border: 1px solid rgba(113,113,122,0.15); }
+
+    .result-mono {
+      font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+      background: var(--surface);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 10px;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .result-actions {
+      display: flex;
+      gap: 4px;
+      padding: 0 12px 10px;
+    }
+    .fix-btn {
+      background: rgba(34,197,94,0.07);
+      color: var(--green);
+      border: 1px solid rgba(34,197,94,0.2);
+      border-radius: var(--r-sm);
+      padding: 5px 12px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s var(--ease), box-shadow 0.15s var(--ease);
+      font-family: inherit;
+    }
+    .fix-btn:hover {
+      background: rgba(34,197,94,0.13);
+      box-shadow: 0 2px 6px rgba(34,197,94,0.18);
+    }
+
+    /* ── Fix Overlay / Modal ── */
+    .fix-overlay {
+      position: fixed; inset: 0; z-index: 1000;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .fix-overlay-bg {
+      position: absolute; inset: 0;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
+    .fix-picker {
+      position: relative;
+      background: var(--background);
+      border-radius: var(--r-lg);
+      padding: 20px;
+      width: 320px;
+      max-height: 440px;
+      display: flex; flex-direction: column;
+      box-shadow: 0 24px 64px rgba(0,0,0,0.2);
+      border: 1px solid var(--border);
+    }
+    .fix-picker-header {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 12px;
+      letter-spacing: -0.02em;
+    }
+    .fix-search {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      font-size: 12px;
+      margin-bottom: 10px;
+      outline: none;
+      font-family: inherit;
+      color: var(--text-primary);
+      background: var(--background);
+      transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+    }
+    .fix-search:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(91,99,254,0.1);
+    }
+    .fix-token-list {
+      flex: 1;
+      overflow-y: auto;
+      max-height: 280px;
+    }
+    .fix-token-item {
+      padding: 8px 10px;
+      border-radius: var(--r-md);
+      cursor: pointer;
+      display: flex; align-items: center;
+      gap: 10px;
+      transition: background 0.1s var(--ease);
+      border: none; width: 100%; text-align: left;
+      font-size: 12px; background: transparent;
+      font-family: inherit;
+      color: var(--text-primary);
+    }
+    .fix-token-item:hover { background: var(--surface); }
+    .fix-token-swatch {
+      width: 18px; height: 18px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px;
+    }
+    .fix-token-name {
+      flex: 1; min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: var(--text-primary);
+    }
+    .fix-token-preview {
+      font-size: 10px; color: var(--text-muted);
+      font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+    .fix-token-empty {
+      padding: 20px; text-align: center;
+      color: var(--text-muted); font-size: 12px;
+    }
+
+    /* ────────────────────────────────────────────
+       SWAP TAB
+    ──────────────────────────────────────────── */
+    .swap-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 14px 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    /* Section titles */
+    .swap-section { margin-bottom: 0; }
+    .swap-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .swap-section-subtitle {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    /* Search field */
+    .search-wrap {
+      position: relative;
+      margin-bottom: 7px;
+    }
+    .search-input {
+      width: 100%;
+      padding: 8px 11px;
+      border: 1px solid var(--border);
+      border-radius: var(--r-md);
+      font-size: 12px;
+      outline: none;
+      font-family: inherit;
+      background: var(--background);
+      color: var(--text-primary);
+      transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+    }
+    .search-input::placeholder { color: var(--text-muted); }
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(91,99,254,0.1);
+    }
+    .search-clear {
+      position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+      background: var(--surface); border: none;
+      width: 18px; height: 18px; border-radius: 50%;
+      font-size: 10px; cursor: pointer; color: var(--text-secondary);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity 0.15s;
+      pointer-events: none;
+    }
+    .search-clear.visible { opacity: 1; pointer-events: auto; }
+
+    /* Filter chips */
+    .type-filters {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 7px;
+      flex-wrap: wrap;
+    }
+    .type-chip {
+      padding: 3px 10px;
+      border-radius: var(--r-pill);
+      border: 1px solid var(--border);
+      background: var(--background);
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s var(--ease);
+      font-family: inherit;
+    }
+    .type-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .type-chip.active {
+      background: var(--accent);
+      color: var(--text-inverse);
+      border-color: var(--accent);
+    }
+
+    /* Token list container */
+    .token-list {
+      background: var(--background);
+      border-radius: var(--r-md);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+    .token-list-scroll     { max-height: 112px; overflow-y: auto; }
+    .token-list-scroll.tall{ max-height: 112px; }
+
+    .token-list-empty {
+      padding: 12px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 11px;
+    }
+
+    .token-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 7px 11px;
+      cursor: pointer;
+      transition: background 0.1s var(--ease);
+      border: none; width: 100%; text-align: left;
+      background: transparent; font-family: inherit;
+      font-size: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .token-item:last-child { border-bottom: none; }
+    .token-item:hover { background: var(--surface); }
+    .token-item.selected {
+      background: rgba(91,99,254,0.06);
+      font-weight: 600;
+    }
+    .token-item.selected .token-label { color: var(--accent); }
+
+    .token-swatch {
+      width: 16px; height: 16px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px;
+    }
+    .token-label {
+      flex: 1; min-width: 0;
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      color: var(--text-primary);
+      font-size: 12px;
+    }
+    .token-preview {
+      font-size: 10px; color: var(--text-muted);
+      font-family: SFMono-Regular, Consolas, 'Liberation Mono', Menlo, monospace;
+    }
+    .token-badge {
+      font-size: 9px; padding: 1px 6px;
+      border-radius: var(--r-pill);
+      background: var(--surface);
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+      text-transform: uppercase; font-weight: 600;
+      flex-shrink: 0;
+    }
+
+    /* Arrow divider */
+    .swap-arrow {
+      text-align: center;
+      padding: 10px 0;
+      color: var(--text-muted);
+      font-size: 14px;
+      line-height: 1;
+    }
+
+    /* Selection indicator */
+    .swap-selected {
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; color: var(--text-muted);
+      margin-top: 6px;
+      min-height: 26px;
+      padding: 0 2px;
+    }
+    .swap-selected.has-token {
+      color: var(--accent);
+      font-weight: 600;
+      background: rgba(91,99,254,0.05);
+      border: 1px solid rgba(91,99,254,0.15);
+      border-radius: var(--r-sm);
+      padding: 4px 10px;
+    }
+    .swap-selected-dot {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Usage info card */
+    .swap-info-card {
+      background: rgba(91,99,254,0.04);
+      border: 1px solid rgba(91,99,254,0.14);
+      border-radius: var(--r-md);
+      padding: 11px 13px;
+      margin: 10px 0 2px;
+    }
+    .swap-info-count {
+      font-size: 13px; font-weight: 700; color: var(--accent);
+    }
+    .swap-info-details {
+      margin-top: 6px; max-height: 110px; overflow-y: auto;
+    }
+    .swap-info-detail {
+      font-size: 11px; color: var(--text-secondary);
+      padding: 3px 0;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .swap-info-detail:last-child { border-bottom: none; }
+    .swap-info-detail strong { color: var(--text-primary); font-weight: 600; }
+
+    .swap-usages-loading {
+      display: flex; align-items: center; justify-content: center;
+      padding: 10px; color: var(--text-secondary); font-size: 11px; gap: 6px;
+    }
+
+    /* Execute button */
+    .swap-btn {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: var(--r-md);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s var(--ease), box-shadow 0.15s var(--ease);
+      margin-top: 10px;
+      font-family: inherit;
+      letter-spacing: -0.01em;
+    }
+    .swap-btn:disabled {
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: not-allowed;
+      border: 1px solid var(--border);
+    }
+    .swap-btn:not(:disabled) {
+      background: var(--accent);
+      color: var(--text-inverse);
+    }
+    .swap-btn:not(:disabled):hover {
+      background: var(--accent-hover);
+      box-shadow: 0 4px 14px rgba(91,99,254,0.28);
+    }
+
+    .no-tokens-state {
+      padding: 36px 20px; text-align: center; color: var(--text-muted);
+    }
+    .no-tokens-state .emoji { font-size: 32px; margin-bottom: 10px; }
+    .no-tokens-state p { margin-bottom: 4px; font-size: 12px; }
+
+    /* ── Footer ── */
+    .footer {
+      flex-shrink: 0;
+      padding: 8px 16px;
+      background: var(--background);
+      border-top: 1px solid var(--border);
+      text-align: center;
+      font-size: 11px;
+      color: var(--text-muted);
+      z-index: 20;
+      letter-spacing: 0;
+    }
+    .footer a {
+      color: var(--accent);
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .footer a:hover { text-decoration: underline; }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 4px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #c4c4c8; }
+  </style>
+</head>
+<body>
+  <div class="celebration-container" id="celebrationContainer"></div>
+
+  <!-- Fix Overlay -->
+  <div class="fix-overlay" id="fixOverlay" style="display:none">
+    <div class="fix-overlay-bg" onclick="closeFixOverlay()"></div>
+    <div class="fix-picker">
+      <div class="fix-picker-header">Select Replacement Token</div>
+      <input type="text" class="fix-search" id="fixSearch" placeholder="Search tokens..." oninput="filterFixTokens()">
+      <div class="fix-token-list" id="fixTokenList">
+        <div class="fix-token-empty">Loading tokens...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app">
+    <!-- Header / Dark Nav -->
+    <div class="header">
+      <div class="header-top">
+        <div class="header-logo">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="2" y="2" width="5" height="5" rx="1.5" fill="white" fill-opacity="0.9"/>
+            <rect x="9" y="2" width="5" height="5" rx="1.5" fill="white" fill-opacity="0.5"/>
+            <rect x="2" y="9" width="5" height="5" rx="1.5" fill="white" fill-opacity="0.5"/>
+            <rect x="9" y="9" width="5" height="5" rx="1.5" fill="white" fill-opacity="0.9"/>
+          </svg>
+        </div>
+        <div class="header-text">
+          <div class="header-title">False <span>Tokens</span></div>
+          <div class="header-subtitle">Find &amp; replace non-token values</div>
+        </div>
+      </div>
+      <div class="header-tabs">
+        <button class="tab active" data-tab="audit" onclick="switchTab('audit')">Audit</button>
+        <button class="tab" data-tab="swap" onclick="switchTab('swap')">Swap</button>
+      </div>
+    </div>
+
+    <!-- ===== AUDIT TAB ===== -->
+    <div class="tab-content active" id="tab-audit">
+      <div class="audit-section">
+        <div class="scope-info" id="scopeInfo">
+          <span class="scope-icon" id="scopeIcon">&#x1F4C4;</span>
+          <span id="scopeText">Loading...</span>
+        </div>
+        <div class="audit-controls">
+          <div class="mode-selector">
+            <div class="mode-option">
+              <input type="radio" id="colorMode" name="mode" value="color" checked>
+              <label for="colorMode">Colors</label>
+            </div>
+            <div class="mode-option">
+              <input type="radio" id="textMode" name="mode" value="text">
+              <label for="textMode">Text</label>
+            </div>
+          </div>
+          <button class="scan-btn" id="scanButton">Scan</button>
+        </div>
+        <div class="audit-options">
+          <label class="toggle-option">
+            <input type="checkbox" id="includeHiddenToggle">
+            <span class="toggle-slider"></span>
+            <span>Include hidden elements</span>
+          </label>
+        </div>
+      </div>
+      <div class="content" id="auditContent">
+        <div class="help-card">
+          <strong>How to use</strong><br>
+          1. Select a frame, component, or leave unselected for the entire page<br>
+          2. Choose scan type: Colors or Text elements<br>
+          3. Toggle &quot;Include hidden elements&quot; to control visibility scope<br>
+          4. Click <strong>Scan</strong> to find elements not using design tokens<br>
+          5. Click any result to navigate or use <strong>Fix</strong> to replace with a token
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== SWAP TAB ===== -->
+    <div class="tab-content" id="tab-swap">
+      <div class="scope-info" id="swapScopeInfo" style="flex-shrink:0;">
+        <span class="scope-icon" id="swapScopeIcon">&#x1F4C4;</span>
+        <span id="swapScopeText">Loading...</span>
+      </div>
+      <div class="swap-container" id="swapContainer">
+        <div class="swap-section">
+          <div class="swap-section-title">Replace this token</div>
+          <div class="swap-section-subtitle" id="scopeUsageHint">Scanning tokens in current scope...</div>
+          <div class="search-wrap">
+            <input type="text" class="search-input" id="sourceSearch" placeholder="Search tokens..." oninput="debounceFilterSourceTokens()">
+          </div>
+          <div class="type-filters" id="sourceFilters">
+            <button class="type-chip active" data-filter="all" onclick="setSourceFilter('all')">All</button>
+            <button class="type-chip" data-filter="color" onclick="setSourceFilter('color')">Color</button>
+            <button class="type-chip" data-filter="text" onclick="setSourceFilter('text')">Text</button>
+            <button class="type-chip" data-filter="sizing" onclick="setSourceFilter('sizing')">Sizing</button>
+            <button class="type-chip" data-filter="effects" onclick="setSourceFilter('effects')">Effects</button>
+          </div>
+          <div class="token-list">
+            <div class="token-list-scroll tall" id="sourceTokenList">
+              <div class="token-list-empty">Loading tokens in scope...</div>
+            </div>
+          </div>
+          <div class="swap-selected" id="sourceSelected">No token selected</div>
+        </div>
+
+        <div class="swap-arrow">&darr;</div>
+
+        <div class="swap-section">
+          <div class="swap-section-title">Replace with this token</div>
+          <div class="search-wrap">
+            <input type="text" class="search-input" id="targetSearch" placeholder="Search tokens..." oninput="debounceFilterTargetTokens()">
+          </div>
+          <div class="type-filters" id="targetFilters">
+            <button class="type-chip active" data-filter="all" onclick="setTargetFilter('all')">All</button>
+            <button class="type-chip" data-filter="color" onclick="setTargetFilter('color')">Color</button>
+            <button class="type-chip" data-filter="text" onclick="setTargetFilter('text')">Text</button>
+            <button class="type-chip" data-filter="sizing" onclick="setTargetFilter('sizing')">Sizing</button>
+            <button class="type-chip" data-filter="effects" onclick="setTargetFilter('effects')">Effects</button>
+          </div>
+          <div class="token-list">
+            <div class="token-list-scroll" id="targetTokenList">
+              <div class="token-list-empty">Select a source token first</div>
+            </div>
+          </div>
+          <div class="swap-selected" id="targetSelected">No token selected</div>
+        </div>
+
+        <div class="swap-info-card" id="swapInfo" style="display:none"></div>
+        <button class="swap-btn" id="swapButton" disabled>Select target and source tokens</button>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      Follow me on instagram &#x2764;&#xFE0F; &mdash; <a href="https://www.instagram.com/bitta.ui/" target="_blank">@bitta.ui</a>
+    </div>
+  </div>
+
+  <script>
+    // ============================================================
+    // State
+    // ============================================================
+    let availableTokens = [];
+    let currentTab = 'audit';
+
+    // Audit state
+    let isScanning = false;
+    let currentResults = [];
+    let currentScope = null;
+
+    // Swap state
+    let selectedSourceToken = null;
+    let selectedTargetToken = null;
+    let currentUsages = [];
+    let isReplacing = false;
+    let isFindingUsages = false;
+    let usedTokenIds = null;
+    let isScopeLoading = false;
+
+    // Filter state (Swap)
+    let sourceFilter = 'all';
+    let targetFilter = 'all';
+    let sourceSearchText = '';
+    let targetSearchText = '';
+
+    // Fix overlay state
+    let fixResultIndex = -1;
+    let fixMode = 'color';
+
+    // ============================================================
+    // Debounce
+    // ============================================================
+    let filterDebounceTimer = null;
+    function debounceFilterSourceTokens() {
+      clearTimeout(filterDebounceTimer);
+      filterDebounceTimer = setTimeout(renderSourceTokens, 200);
+    }
+    function debounceFilterTargetTokens() {
+      clearTimeout(filterDebounceTimer);
+      filterDebounceTimer = setTimeout(renderTargetTokens, 200);
+    }
+
+    // ============================================================
+    // Tab Switching
+    // ============================================================
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+      document.querySelectorAll('.tab-content').forEach(tc => tc.classList.toggle('active', tc.id === 'tab-' + tab));
+
+      if (tab === 'swap') {
+        if (availableTokens.length === 0) {
+          parent.postMessage({ pluginMessage: { type: 'get-tokens' } }, '*');
+        }
+        requestScopeTokens();
+      }
+    }
+
+    // ============================================================
+    // Message Handler
+    // ============================================================
+    window.onmessage = function(event) {
+      const msg = event.data.pluginMessage;
+      if (!msg) return;
+
+      // --- Initial data ---
+      if (msg.type === 'initial-data') {
+        currentScope = msg.scope;
+        updateScopeInfo(msg.scope);
+        updateSwapScopeInfo(msg.scope);
+        parent.postMessage({ pluginMessage: { type: 'get-tokens' } }, '*');
+      }
+
+      // --- Scope updates ---
+      if (msg.type === 'scope-updated') {
+        currentScope = msg.scope;
+        updateScopeInfo(msg.scope);
+        updateSwapScopeInfo(msg.scope);
+        if (currentTab === 'swap') {
+          requestScopeTokens();
+          if (selectedSourceToken) {
+            findTokenUsages();
+          }
+        }
+      }
+
+      // --- Tokens list ---
+      if (msg.type === 'tokens-list') {
+        availableTokens = msg.tokens || [];
+        if (currentTab === 'swap') {
+          requestScopeTokens();
+          renderTargetTokens();
+        }
+      }
+
+      // --- Scope tokens list (used in current scope) ---
+      if (msg.type === 'scope-tokens-list') {
+        isScopeLoading = false;
+        usedTokenIds = new Set(msg.usedTokenIds || []);
+        document.getElementById('scopeUsageHint').textContent =
+          availableTokens.filter(t => usedTokenIds.has(t.id)).length + ' tokens in current scope';
+        if (currentTab === 'swap') {
+          renderSourceTokens();
+        }
+      }
+
+      // --- Scan results ---
+      if (msg.type === 'scan-results') {
+        isScanning = false;
+        const scanBtn = document.getElementById('scanButton');
+        scanBtn.disabled = false;
+        scanBtn.textContent = 'Scan';
+
+        if (msg.error) {
+          renderAuditError(msg.error);
+        } else {
+          renderAuditResults(msg.results, msg.mode, msg.searchScope, msg.processedNodes, msg.limited, msg.skippedHiddenNodes, msg.includeHidden);
+        }
+      }
+
+      // --- Issue fixed ---
+      if (msg.type === 'issue-fixed') {
+        showFixedNotification(msg.nodeName, msg.resultData);
+      }
+
+      // --- Fix complete ---
+      if (msg.type === 'fix-complete') {
+        closeFixOverlay();
+        isScanning = false;
+        const scanBtn = document.getElementById('scanButton');
+        scanBtn.disabled = false;
+        scanBtn.textContent = 'Scan';
+        showFixSuccessNotification(msg.nodeName, msg.tokenName);
+      }
+
+      // --- Token usage results ---
+      if (msg.type === 'token-usage-results') {
+        isFindingUsages = false;
+        currentUsages = msg.usages || [];
+        renderUsageResults();
+      }
+
+      // --- Replace complete ---
+      if (msg.type === 'replace-complete') {
+        isReplacing = false;
+        const swapBtn = document.getElementById('swapButton');
+        swapBtn.disabled = false;
+        swapBtn.textContent = 'Replace';
+        showReplaceComplete(msg.successCount, msg.failCount, msg.sourceName, msg.targetName);
+      }
+
+      // --- Navigation ---
+      if (msg.type === 'navigation-success') {
+        // handled silently
+      }
+
+      // --- Error ---
+      if (msg.type === 'error') {
+        isScanning = false;
+        isReplacing = false;
+        isFindingUsages = false;
+        const scanBtn = document.getElementById('scanButton');
+        if (scanBtn) { scanBtn.disabled = false; scanBtn.textContent = 'Scan'; }
+        const swapBtn = document.getElementById('swapButton');
+        if (swapBtn) { swapBtn.disabled = false; swapBtn.textContent = 'Replace'; }
+        const content = document.getElementById('auditContent');
+        if (content && !content.querySelector('.swap-container')) {
+          content.innerHTML = '<div class="empty-state"><p style="color:#EF4444;">Error: ' + escapeHtml(msg.message) + '</p></div>';
+        }
+      }
+    };
+
+    // ============================================================
+    // Scope Info
+    // ============================================================
+    function updateScopeInfo(scope) {
+      if (!scope) return;
+      document.getElementById('scopeIcon').textContent = scope.icon || '\uD83D\uDCC4';
+      document.getElementById('scopeText').textContent = scope.description;
+    }
+
+    function updateSwapScopeInfo(scope) {
+      if (!scope) return;
+      document.getElementById('swapScopeIcon').textContent = scope.icon || '\uD83D\uDCC4';
+      document.getElementById('swapScopeText').textContent = scope.description;
+    }
+
+    // ============================================================
+    // AUDIT TAB
+    // ============================================================
+    document.addEventListener('DOMContentLoaded', function() {
+      parent.postMessage({ pluginMessage: { type: 'get-initial-data' } }, '*');
+    });
+
+    const scanBtn = document.getElementById('scanButton');
+    scanBtn.addEventListener('click', function() {
+      if (isScanning) return;
+      const selectedMode = document.querySelector('input[name="mode"]:checked').value;
+      const includeHidden = document.getElementById('includeHiddenToggle').checked;
+
+      isScanning = true;
+      scanBtn.disabled = true;
+      scanBtn.textContent = 'Scanning\u2026';
+
+      const modeText = selectedMode === 'color' ? 'color elements' : 'text elements';
+      const hiddenText = includeHidden ? ' (including hidden)' : ' (visible only)';
+      document.getElementById('auditContent').innerHTML = '<div class="loading">\uD83D\uDD0D Scanning for ' + modeText + hiddenText + '...</div>';
+
+      parent.postMessage({
+        pluginMessage: {
+          type: 'scan-tokens',
+          mode: selectedMode,
+          includeHidden: includeHidden
+        }
+      }, '*');
+    });
+
+    function getSelectedMode() {
+      const r = document.querySelector('input[name="mode"]:checked');
+      return r ? r.value : 'color';
+    }
+
+    function navigateToNode(nodeId, resultIndex) {
+      const result = currentResults[resultIndex];
+      parent.postMessage({
+        pluginMessage: {
+          type: 'navigate-to-node',
+          nodeId: nodeId,
+          resultData: {
+            mode: getSelectedMode(),
+            property: result.property,
+            fillIndex: result.fillIndex,
+            strokeIndex: result.strokeIndex
+          }
+        }
+      }, '*');
+    }
+    window.navigateToNode = navigateToNode;
+
+    function renderAuditResults(results, mode, searchScope, processedNodes, limited, skippedHiddenNodes, includeHidden) {
+      currentResults = results;
+      const content = document.getElementById('auditContent');
+
+      if (results.length === 0) {
+        const elementType = mode === 'color' ? 'color elements' : 'text elements';
+        const hiddenText = !includeHidden && skippedHiddenNodes > 0 ? ', skipped ' + skippedHiddenNodes + ' hidden elements' : '';
+        const scopeTxt = includeHidden ? ' (including hidden)' : ' (visible only)';
+        content.innerHTML =
+          '<div class="empty-state success-state">' +
+            '<div class="empty-state-icon">\u2705</div>' +
+            '<p><strong>Perfect!</strong></p>' +
+            '<p>All ' + elementType + ' are using design tokens</p>' +
+            '<p style="margin-top:8px;font-size:11px;">in ' + escapeHtml(searchScope.description) + scopeTxt + '</p>' +
+          '</div>' +
+          '<div class="stats success">Scanned ' + processedNodes + ' elements' + hiddenText + (limited ? ' (scan limit reached)' : '') + '</div>';
+        setTimeout(function() { triggerEnhancedCelebration(); }, 400);
+        return;
+      }
+
+      const elementType = mode === 'color' ? 'color elements' : 'text elements';
+      const warningText = limited ? ' (scan limit reached \u2014 results may be incomplete)' : '';
+      const hiddenText = !includeHidden && skippedHiddenNodes > 0 ? ', skipped ' + skippedHiddenNodes + ' hidden elements' : '';
+      const scopeTxt = includeHidden ? ' (including hidden)' : ' (visible only)';
+
+      let html = '<div class="stats warning">Found ' + results.length + ' ' + elementType +
+        ' without design tokens in ' + escapeHtml(searchScope.description) + scopeTxt + hiddenText + warningText + '</div>';
+      html += '<ul class="results-list">';
+
+      for (let i = 0; i < results.length; i++) {
+        html += createResultItem(results[i], i, mode);
+      }
+
+      html += '</ul>';
+      content.innerHTML = html;
+    }
+
+    function createResultItem(result, index, mode) {
+      let iconHtml = '';
+      let tagsHtml = '';
+      const pathHtml = result.path && result.path.length > 0
+        ? '<div class="result-path">' + escapeHtml(result.path.join(' \u203A ')) + '</div>'
+        : '';
+      const hiddenTag = result.isHidden ? '<span class="result-tag hidden">\uD83D\uDC40 Hidden</span>' : '';
+
+      if (mode === 'color') {
+        iconHtml = '<div class="result-swatch" style="background-color:' + result.color + ';border:1px solid rgba(0,0,0,0.15);"></div>';
+        tagsHtml =
+          '<span class="result-tag type">' + result.type + '</span>' +
+          '<span class="result-tag ' + result.property + '">' + result.property + '</span>' +
+          '<span class="result-mono">' + result.color + '</span>' +
+          hiddenTag;
+      } else {
+        iconHtml = '<div class="result-swatch text">Aa</div>';
+        tagsHtml =
+          '<span class="result-tag type">' + result.type + '</span>' +
+          '<span class="result-tag text-style">text style</span>' +
+          '<span class="result-mono">' + result.fontSize + ' ' + result.fontFamily + '</span>' +
+          hiddenTag;
+      }
+
+      return '<li class="result-item">' +
+        '<div class="result-main" onclick="navigateToNode(\'' + result.id + '\',' + index + ')">' +
+          iconHtml +
+          '<div class="result-body">' +
+            '<div class="result-name">' + escapeHtml(result.name || 'Unnamed') + '</div>' +
+            pathHtml +
+            '<div class="result-tags">' + tagsHtml + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="result-actions">' +
+          '<button class="fix-btn" onclick="event.stopPropagation();openFixOverlay(' + index + ')">\uD83D\uDD27 Fix</button>' +
+        '</div>' +
+      '</li>';
+    }
+
+    function renderAuditError(error) {
+      document.getElementById('auditContent').innerHTML =
+        '<div class="empty-state"><div class="empty-state-icon" style="color:#EF4444;">\u26A0</div><p style="color:#EF4444;">' + escapeHtml(error) + '</p></div>';
+    }
+
+    // ============================================================
+    // FIX OVERLAY
+    // ============================================================
+    function openFixOverlay(resultIndex) {
+      fixResultIndex = resultIndex;
+      const result = currentResults[resultIndex];
+      fixMode = result.property === 'text-style' ? 'text' : 'color';
+
+      document.getElementById('fixOverlay').style.display = 'flex';
+      document.getElementById('fixSearch').value = '';
+
+      const list = document.getElementById('fixTokenList');
+      const compatible = getCompatibleTokens(fixMode);
+      if (compatible.length === 0) {
+        list.innerHTML = '<div class="fix-token-empty">No compatible tokens found. Create some in Figma first.</div>';
+      } else {
+        renderFixTokenList(compatible);
+      }
+
+      setTimeout(function() {
+        document.getElementById('fixSearch').focus();
+      }, 100);
+    }
+
+    function closeFixOverlay() {
+      document.getElementById('fixOverlay').style.display = 'none';
+      fixResultIndex = -1;
+    }
+    window.closeFixOverlay = closeFixOverlay;
+
+    function getCompatibleTokens(mode) {
+      if (mode === 'color') {
+        return availableTokens.filter(t => t.category === 'color');
+      }
+      return availableTokens.filter(t => t.category === 'text');
+    }
+
+    function renderFixTokenList(tokens) {
+      const search = document.getElementById('fixSearch').value.toLowerCase();
+      const filtered = tokens.filter(t => t.name.toLowerCase().includes(search));
+      const list = document.getElementById('fixTokenList');
+
+      if (filtered.length === 0) {
+        list.innerHTML = '<div class="fix-token-empty">No matching tokens</div>';
+        return;
+      }
+
+      list.innerHTML = filtered.map(t =>
+        '<button class="fix-token-item" data-token-id="' + escapeHtmlAttr(t.id) + '">' +
+          createFixSwatchHtml(t) +
+          '<span class="fix-token-name">' + escapeHtml(t.name) + '</span>' +
+          (t.preview ? '<span class="fix-token-preview">' + escapeHtml(t.preview) + '</span>' : '') +
+        '</button>'
+      ).join('');
+
+      list.querySelectorAll('.fix-token-item').forEach(el => {
+        el.addEventListener('click', function() {
+          const tokenId = this.dataset.tokenId;
+          const token = filtered.find(t => t.id === tokenId);
+          if (token) applyFix(token);
+        });
+      });
+    }
+
+    function createFixSwatchHtml(token) {
+      if (token.category === 'color') {
+        if (token.preview) {
+          return '<div class="fix-token-swatch" style="background:' + token.preview + '"></div>';
+        }
+        return '<div class="fix-token-swatch" style="background:linear-gradient(135deg,#ccc,#eee);">\u25C9</div>';
+      }
+      if (token.category === 'text') {
+        return '<div class="fix-token-swatch" style="background:rgba(167,139,250,0.08);color:#a78bfa;font-weight:700;">T</div>';
+      }
+      return '<div class="fix-token-swatch">\u25C9</div>';
+    }
+
+    window.filterFixTokens = function() {
+      const compatible = getCompatibleTokens(fixMode);
+      renderFixTokenList(compatible);
+    };
+
+    function applyFix(token) {
+      const result = currentResults[fixResultIndex];
+      if (!result) return;
+
+      document.getElementById('fixOverlay').style.display = 'none';
+
+      parent.postMessage({
+        pluginMessage: {
+          type: 'fix-hardcoded',
+          nodeId: result.id,
+          tokenId: token.id,
+          tokenType: token.tokenType,
+          property: result.property,
+          index: result.property === 'fill' ? result.fillIndex : result.strokeIndex,
+          nodeName: result.name,
+          tokenName: token.name
+        }
+      }, '*');
+    }
+
+    function showFixSuccessNotification(nodeName, tokenName) {
+      const notification = document.createElement('div');
+      notification.style.cssText =
+        'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);' +
+        'background:#22c55e;color:white;' +
+        'padding:20px 24px;border-radius:12px;font-size:14px;font-weight:600;' +
+        'text-align:center;z-index:10000;box-shadow:0 20px 40px rgba(34,197,94,0.3);' +
+        'animation:fixedNotificationIn 0.3s ease-out;max-width:280px;' +
+        'border:1px solid rgba(255,255,255,0.15);';
+      notification.innerHTML =
+        '<div style="font-size:24px;margin-bottom:8px;">\u2705</div>' +
+        '<div style="margin-bottom:4px;">Applied!</div>' +
+        '<div style="font-size:12px;opacity:0.9;font-weight:400;">"' + escapeHtml(tokenName) + '"<br>to ' + escapeHtml(nodeName) + '</div>';
+      document.body.appendChild(notification);
+
+      triggerMiniCelebration();
+
+      setTimeout(function() {
+        notification.style.animation = 'fixedNotificationOut 0.3s ease-out forwards';
+        setTimeout(function() { if (notification.parentNode) notification.remove(); }, 300);
+      }, 2000);
+    }
+
+    // ============================================================
+    // SWAP TAB - Scope-based token filtering
+    // ============================================================
+    function requestScopeTokens() {
+      isScopeLoading = true;
+      document.getElementById('scopeUsageHint').textContent = 'Scanning tokens in current scope...';
+      usedTokenIds = null;
+      parent.postMessage({ pluginMessage: { type: 'get-scope-tokens' } }, '*');
+    }
+
+    // ============================================================
+    // SWAP TAB - Source Token
+    // ============================================================
+    function setSourceFilter(filter) {
+      sourceFilter = filter;
+      document.querySelectorAll('#sourceFilters .type-chip').forEach(f => {
+        f.classList.toggle('active', f.dataset.filter === filter);
+      });
+      renderSourceTokens();
+    }
+    window.setSourceFilter = setSourceFilter;
+
+    function renderSourceTokens() {
+      const list = document.getElementById('sourceTokenList');
+      sourceSearchText = document.getElementById('sourceSearch').value.toLowerCase();
+
+      if (usedTokenIds === null) {
+        list.innerHTML = '<div class="token-list-empty">Scanning tokens in scope...</div>';
+        return;
+      }
+
+      let tokens = availableTokens.filter(t => usedTokenIds.has(t.id));
+      if (sourceFilter !== 'all') {
+        tokens = tokens.filter(t => t.category === sourceFilter);
+      }
+      if (sourceSearchText) {
+        tokens = tokens.filter(t => t.name.toLowerCase().includes(sourceSearchText));
+      }
+
+      if (tokens.length === 0) {
+        list.innerHTML = '<div class="token-list-empty">No tokens used in current scope. Try a wider selection.</div>';
+        return;
+      }
+
+      list.innerHTML = tokens.map(t => {
+        const isSelected = selectedSourceToken && selectedSourceToken.id === t.id;
+        const swatch = createSwatchHtml(t);
+        return '<button class="token-item' + (isSelected ? ' selected' : '') + '" onclick="selectSourceToken(\'' + escapeHtmlAttr(t.id) + '\')">' +
+          swatch +
+          '<span class="token-label">' + escapeHtml(t.name) + '</span>' +
+          (t.preview ? '<span class="token-preview">' + escapeHtml(t.preview) + '</span>' : '') +
+          '<span class="token-badge">' + t.category + '</span>' +
+        '</button>';
+      }).join('');
+
+      list.dataset.renderedTokens = JSON.stringify(tokens.map(t => t.id));
+    }
+
+    function selectSourceToken(tokenId) {
+      const token = availableTokens.find(t => t.id === tokenId);
+      if (!token) return;
+
+      selectedSourceToken = token;
+      selectedTargetToken = null;
+      currentUsages = [];
+
+      document.getElementById('sourceSelected').innerHTML = '<span class="swap-selected-dot"></span> ' + token.name;
+      document.getElementById('sourceSelected').className = 'swap-selected has-token';
+      document.getElementById('targetSelected').textContent = 'No token selected';
+      document.getElementById('targetSelected').className = 'swap-selected';
+
+      renderSourceTokens();
+
+      targetFilter = token.category;
+      document.querySelectorAll('#targetFilters .type-chip').forEach(f => {
+        f.classList.toggle('active', f.dataset.filter === targetFilter);
+      });
+      renderTargetTokens();
+
+      const swapBtn = document.getElementById('swapButton');
+      swapBtn.disabled = true;
+      swapBtn.textContent = 'Scanning for usages...';
+
+      findTokenUsages();
+    }
+    window.selectSourceToken = selectSourceToken;
+
+    function createSwatchHtml(token) {
+      if (token.category === 'color') {
+        if (token.preview) {
+          return '<div class="token-swatch" style="background:' + token.preview + '"></div>';
+        }
+        return '<div class="token-swatch" style="background:linear-gradient(135deg,#ccc,#eee);">\u25C9</div>';
+      } else if (token.category === 'text') {
+        return '<div class="token-swatch" style="background:rgba(167,139,250,0.08);color:#a78bfa;font-weight:700;font-size:11px;">T</div>';
+      } else if (token.category === 'sizing') {
+        return '<div class="token-swatch" style="background:rgba(245,158,11,0.08);color:#F59E0B;font-weight:700;font-size:11px;">S</div>';
+      } else if (token.category === 'effects') {
+        return '<div class="token-swatch" style="background:rgba(139,92,246,0.08);color:#8B5CF6;font-weight:700;font-size:11px;">E</div>';
+      }
+      return '<div class="token-swatch" style="background:rgba(0,0,0,0.04);color:#999;font-size:11px;">\u25C9</div>';
+    }
+
+    // ============================================================
+    // SWAP TAB - Target Token
+    // ============================================================
+    function setTargetFilter(filter) {
+      targetFilter = filter;
+      document.querySelectorAll('#targetFilters .type-chip').forEach(f => {
+        f.classList.toggle('active', f.dataset.filter === filter);
+      });
+      renderTargetTokens();
+    }
+    window.setTargetFilter = setTargetFilter;
+
+    function renderTargetTokens() {
+      const list = document.getElementById('targetTokenList');
+      targetSearchText = document.getElementById('targetSearch').value.toLowerCase();
+
+      if (!selectedSourceToken) {
+        list.innerHTML = '<div class="token-list-empty">Select a source token first</div>';
+        return;
+      }
+
+      let tokens = availableTokens.filter(t => t.id !== selectedSourceToken.id);
+      if (targetFilter !== 'all') {
+        tokens = tokens.filter(t => t.category === targetFilter);
+      }
+      if (targetSearchText) {
+        tokens = tokens.filter(t => t.name.toLowerCase().includes(targetSearchText));
+      }
+
+      if (tokens.length === 0) {
+        list.innerHTML = '<div class="token-list-empty">No matching tokens</div>';
+        return;
+      }
+
+      list.innerHTML = tokens.map(t => {
+        const isSelected = selectedTargetToken && selectedTargetToken.id === t.id;
+        const swatch = createSwatchHtml(t);
+        return '<button class="token-item' + (isSelected ? ' selected' : '') + '" onclick="selectTargetToken(\'' + escapeHtmlAttr(t.id) + '\')">' +
+          swatch +
+          '<span class="token-label">' + escapeHtml(t.name) + '</span>' +
+          (t.preview ? '<span class="token-preview">' + escapeHtml(t.preview) + '</span>' : '') +
+          '<span class="token-badge">' + t.category + '</span>' +
+        '</button>';
+      }).join('');
+    }
+
+    function selectTargetToken(tokenId) {
+      const token = availableTokens.find(t => t.id === tokenId);
+      if (!token) return;
+      selectedTargetToken = token;
+
+      document.getElementById('targetSelected').innerHTML = '<span class="swap-selected-dot"></span> ' + token.name;
+      document.getElementById('targetSelected').className = 'swap-selected has-token';
+
+      renderTargetTokens();
+      updateSwapButton();
+    }
+    window.selectTargetToken = selectTargetToken;
+
+    // ============================================================
+    // SWAP TAB - Usage & Replace
+    // ============================================================
+    function findTokenUsages() {
+      if (!selectedSourceToken) return;
+      isFindingUsages = true;
+
+      document.getElementById('swapInfo').style.display = 'block';
+      document.getElementById('swapInfo').innerHTML = '<div class="swap-usages-loading">\uD83D\uDD0D Scanning for usages...</div>';
+
+      parent.postMessage({
+        pluginMessage: {
+          type: 'find-token-usage',
+          token: selectedSourceToken
+        }
+      }, '*');
+    }
+
+    function renderUsageResults() {
+      const info = document.getElementById('swapInfo');
+      info.style.display = 'block';
+
+      if (currentUsages.length === 0) {
+        info.innerHTML = '<div class="swap-info-count">No usages found for this token in the current scope</div>';
+      } else {
+        let detailsHtml = '';
+        const showCount = Math.min(currentUsages.length, 20);
+        for (let i = 0; i < showCount; i++) {
+          const u = currentUsages[i];
+          const pathStr = u.path && u.path.length > 0 ? u.path.join(' \u203A ') : '';
+          detailsHtml += '<div class="swap-info-detail">' +
+            '<strong>' + escapeHtml(u.name) + '</strong> ' +
+            '(' + u.property + ')' +
+            (pathStr ? ' \u2014 ' + escapeHtml(pathStr) : '') +
+          '</div>';
+        }
+        if (currentUsages.length > 20) {
+          detailsHtml += '<div class="swap-info-detail" style="color:#a1a1aa;font-style:italic;">...and ' + (currentUsages.length - 20) + ' more</div>';
+        }
+
+        info.innerHTML =
+          '<div class="swap-info-count">Found ' + currentUsages.length + ' usage' + (currentUsages.length !== 1 ? 's' : '') + '</div>' +
+          '<div class="swap-info-details">' + detailsHtml + '</div>';
+      }
+
+      updateSwapButton();
+    }
+
+    function updateSwapButton() {
+      const btn = document.getElementById('swapButton');
+      if (isFindingUsages) {
+        btn.disabled = true;
+        btn.textContent = 'Scanning for usages...';
+      } else if (!selectedSourceToken) {
+        btn.disabled = true;
+        btn.textContent = 'Select a source token';
+      } else if (!selectedTargetToken) {
+        btn.disabled = true;
+        btn.textContent = 'Select a target token';
+      } else if (isReplacing) {
+        btn.disabled = true;
+        btn.textContent = 'Replacing...';
+      } else if (selectedSourceToken.id === selectedTargetToken.id) {
+        btn.disabled = true;
+        btn.textContent = 'Source and target must be different';
+      } else if (currentUsages.length === 0) {
+        btn.disabled = true;
+        btn.textContent = 'No usages found for this token in current scope';
+      } else {
+        btn.disabled = false;
+        btn.textContent = 'Replace ' + currentUsages.length + ' usage' + (currentUsages.length !== 1 ? 's' : '');
+      }
+    }
+
+    document.getElementById('swapButton').addEventListener('click', function() {
+      if (isReplacing || this.disabled) return;
+      if (!selectedSourceToken || !selectedTargetToken || currentUsages.length === 0) return;
+
+      isReplacing = true;
+      this.disabled = true;
+      this.textContent = 'Replacing...';
+
+      parent.postMessage({
+        pluginMessage: {
+          type: 'replace-token',
+          usages: currentUsages,
+          targetToken: selectedTargetToken,
+          sourceName: selectedSourceToken.name,
+          targetName: selectedTargetToken.name
+        }
+      }, '*');
+    });
+
+    function showReplaceComplete(success, fail, sourceName, targetName) {
+      const notification = document.createElement('div');
+      notification.style.cssText =
+        'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);' +
+        'background:#22c55e;color:white;' +
+        'padding:20px 24px;border-radius:12px;font-size:14px;font-weight:600;' +
+        'text-align:center;z-index:10000;box-shadow:0 20px 40px rgba(34,197,94,0.3);' +
+        'animation:fixedNotificationIn 0.3s ease-out;max-width:300px;' +
+        'border:1px solid rgba(255,255,255,0.15);';
+      notification.innerHTML =
+        '<div style="font-size:24px;margin-bottom:8px;">\u2705</div>' +
+        '<div style="margin-bottom:4px;">Replace Complete!</div>' +
+        '<div style="font-size:12px;opacity:0.9;font-weight:400;">' +
+          success + ' replaced, ' + fail + ' failed<br>' +
+          '"' + escapeHtml(sourceName) + '" \u2192 "' + escapeHtml(targetName) + '"' +
+        '</div>';
+      document.body.appendChild(notification);
+      triggerMiniCelebration();
+
+      setTimeout(function() {
+        notification.style.animation = 'fixedNotificationOut 0.3s ease-out forwards';
+        setTimeout(function() { if (notification.parentNode) notification.remove(); }, 300);
+      }, 2500);
+
+      selectedSourceToken = null;
+      selectedTargetToken = null;
+      currentUsages = [];
+      renderSourceTokens();
+      renderTargetTokens();
+      document.getElementById('sourceSelected').textContent = 'No token selected';
+      document.getElementById('sourceSelected').className = 'swap-selected';
+      document.getElementById('targetSelected').textContent = 'No token selected';
+      document.getElementById('targetSelected').className = 'swap-selected';
+      document.getElementById('swapInfo').style.display = 'none';
+      updateSwapButton();
+    }
+
+    // ============================================================
+    // Celebration Effects
+    // ============================================================
+    function showFixedNotification(nodeName, resultData) {
+      const notification = document.createElement('div');
+      notification.style.cssText =
+        'position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);' +
+        'background:#22c55e;color:white;' +
+        'padding:20px 24px;border-radius:12px;font-size:14px;font-weight:600;' +
+        'text-align:center;z-index:10000;box-shadow:0 20px 40px rgba(34,197,94,0.3);' +
+        'animation:fixedNotificationIn 0.3s ease-out;max-width:280px;' +
+        'border:1px solid rgba(255,255,255,0.15);';
+      notification.innerHTML =
+        '<div style="font-size:24px;margin-bottom:8px;">\u2705</div>' +
+        '<div style="margin-bottom:4px;">Issue Fixed!</div>' +
+        '<div style="font-size:12px;opacity:0.9;font-weight:400;">"' +
+        escapeHtml(nodeName) + '" is now using design tokens</div>';
+      document.body.appendChild(notification);
+      setTimeout(function() { triggerMiniCelebration(); }, 100);
+      setTimeout(function() {
+        notification.style.animation = 'fixedNotificationOut 0.3s ease-out forwards';
+        setTimeout(function() { if (notification.parentNode) notification.remove(); }, 300);
+      }, 2500);
+    }
+
+    function triggerMiniCelebration() {
+      const container = document.getElementById('celebrationContainer');
+      const colors = ['#22c55e','#5b63fe','#a78bfa','#38bdf8'];
+      const cx = 190, cy = 300;
+      for (let i = 0; i < 8; i++) {
+        const s = document.createElement('div');
+        s.className = 'particle sparkle-star';
+        const a = (i/8)*Math.PI*2;
+        const d = 30+Math.random()*20;
+        s.style.left=cx+'px'; s.style.top=cy+'px';
+        s.style.color=colors[Math.floor(Math.random()*colors.length)];
+        s.style.setProperty('--dx', Math.cos(a)*d+'px');
+        s.style.setProperty('--dy', Math.sin(a)*d+'px');
+        s.style.animationDuration='0.6s';
+        s.style.animationDelay=(Math.random()*0.1)+'s';
+        container.appendChild(s);
+      }
+      setTimeout(function() {
+        container.querySelectorAll('.sparkle-star').forEach(s => s.remove());
+      }, 1000);
+    }
+
+    function triggerEnhancedCelebration() {
+      const container = document.getElementById('celebrationContainer');
+      container.innerHTML = '';
+      const successState = document.querySelector('.success-state');
+      if (successState) {
+        successState.classList.add('celebration-pulse');
+        setTimeout(function() { successState.classList.remove('celebration-pulse'); }, 600);
+      }
+      const colors = ['#22c55e','#5b63fe','#a78bfa','#38bdf8','#ef4444','#ec4899','#10b981','#3b82f6'];
+      const cx = 190, cy = 300;
+      createSparkleBurst(container, cx, cy, colors);
+      setTimeout(function() { createConfettiBurst(container, cx, cy, colors); }, 100);
+      setTimeout(function() { createFireworkBurst(container, cx, cy, colors); }, 200);
+      setTimeout(function() { createShimmerEffect(container); }, 300);
+      setTimeout(function() { container.innerHTML = ''; }, 3000);
+    }
+
+    function createSparkleBurst(container, cx, cy, colors) {
+      for (let i = 0; i < 20; i++) {
+        const s = document.createElement('div');
+        s.className = 'particle sparkle-star';
+        const a = (i/20)*Math.PI*2, d = 80+Math.random()*60;
+        s.style.left=cx+'px'; s.style.top=cy+'px';
+        s.style.color=colors[Math.floor(Math.random()*colors.length)];
+        s.style.setProperty('--dx', Math.cos(a)*d+'px');
+        s.style.setProperty('--dy', Math.sin(a)*d+'px');
+        s.style.animationDuration=(0.8+Math.random()*0.4)+'s';
+        s.style.animationDelay=(Math.random()*0.2)+'s';
+        container.appendChild(s);
+      }
+    }
+
+    function createConfettiBurst(container, cx, cy, colors) {
+      const shapes = ['confetti-square','confetti-circle','confetti-triangle'];
+      for (let i = 0; i < 50; i++) {
+        const c = document.createElement('div');
+        c.className = 'particle ' + shapes[Math.floor(Math.random()*shapes.length)];
+        const a = Math.random()*Math.PI*2, d = 100+Math.random()*150;
+        c.style.left=cx+'px'; c.style.top=cy+'px';
+        c.style.color=colors[Math.floor(Math.random()*colors.length)];
+        c.style.setProperty('--dx', Math.cos(a)*d+'px');
+        c.style.setProperty('--dy', Math.sin(a)*d+'px');
+        c.style.setProperty('--rotation', (360+Math.random()*720)+'deg');
+        c.style.animationDuration=(1.2+Math.random()*0.8)+'s';
+        c.style.animationDelay=(Math.random()*0.3)+'s';
+        container.appendChild(c);
+      }
+    }
+
+    function createFireworkBurst(container, cx, cy, colors) {
+      const centers = [
+        {x:cx-80,y:cy-60},{x:cx+80,y:cy-60},
+        {x:cx-60,y:cy+70},{x:cx+60,y:cy+70},{x:cx,y:cy-100}
+      ];
+      centers.forEach(function(center, ci) {
+        setTimeout(function() {
+          for (let i = 0; i < 15; i++) {
+            const p = document.createElement('div');
+            p.className = 'particle firework-particle';
+            const a = (i/15)*Math.PI*2, d = 40+Math.random()*30;
+            p.style.left=center.x+'px'; p.style.top=center.y+'px';
+            p.style.background=colors[ci%colors.length];
+            p.style.setProperty('--dx', Math.cos(a)*d+'px');
+            p.style.setProperty('--dy', Math.sin(a)*d+'px');
+            p.style.animationDuration=(0.6+Math.random()*0.4)+'s';
+            p.style.animationDelay=(Math.random()*0.1)+'s';
+            container.appendChild(p);
+          }
+        }, ci*150);
+      });
+    }
+
+    function createShimmerEffect(container) {
+      const s = document.createElement('div');
+      s.className = 'shimmer-overlay';
+      container.appendChild(s);
+      setTimeout(function() { if (s.parentNode) s.remove(); }, 1500);
+    }
+
+    // ============================================================
+    // Utilities
+    // ============================================================
+    function escapeHtml(text) {
+      if (typeof text !== 'string') return String(text || '');
+      const d = document.createElement('div');
+      d.textContent = text;
+      return d.innerHTML;
+    }
+
+    function escapeHtmlAttr(text) {
+      if (typeof text !== 'string') return String(text || '');
+      return text.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
