@@ -381,6 +381,7 @@ async function getVariableTokens() {
 
         tokens.push({
           id: variable.id,
+          key: variable.key,
           name: `${collection.name}/${variable.name}`,
           category: category,
           tokenType: 'variable',
@@ -462,8 +463,11 @@ function findTokenUsage(tokens, sourceToken, scope) {
           for (let i = 0; i < node.fills.length; i++) {
             const fill = node.fills[i];
             if (fill.boundVariables) {
-              if ((fill.boundVariables.color && fill.boundVariables.color.id === sourceToken.id) || (fill.boundVariables.opacity && fill.boundVariables.opacity.id === sourceToken.id)) {
-                usages.push({ nodeId: node.id, name: node.name || 'Unnamed', type: node.type, path: path, property: 'fill', tokenType: 'variable', fillIndex: i });
+              if (fill.boundVariables.color && fill.boundVariables.color.id === sourceToken.id) {
+                usages.push({ nodeId: node.id, name: node.name || 'Unnamed', type: node.type, path: path, property: 'fill', tokenType: 'variable', fillIndex: i, variableSubProperty: 'color' });
+              }
+              if (fill.boundVariables.opacity && fill.boundVariables.opacity.id === sourceToken.id) {
+                usages.push({ nodeId: node.id, name: node.name || 'Unnamed', type: node.type, path: path, property: 'fill', tokenType: 'variable', fillIndex: i, variableSubProperty: 'opacity' });
               }
             }
           }
@@ -472,8 +476,11 @@ function findTokenUsage(tokens, sourceToken, scope) {
           for (let i = 0; i < node.strokes.length; i++) {
             const stroke = node.strokes[i];
             if (stroke.boundVariables) {
-              if ((stroke.boundVariables.color && stroke.boundVariables.color.id === sourceToken.id) || (stroke.boundVariables.opacity && stroke.boundVariables.opacity.id === sourceToken.id)) {
-                usages.push({ nodeId: node.id, name: node.name || 'Unnamed', type: node.type, path: path, property: 'stroke', tokenType: 'variable', strokeIndex: i });
+              if (stroke.boundVariables.color && stroke.boundVariables.color.id === sourceToken.id) {
+                usages.push({ nodeId: node.id, name: node.name || 'Unnamed', type: node.type, path: path, property: 'stroke', tokenType: 'variable', strokeIndex: i, variableSubProperty: 'color' });
+              }
+              if (stroke.boundVariables.opacity && stroke.boundVariables.opacity.id === sourceToken.id) {
+                usages.push({ nodeId: node.id, name: node.name || 'Unnamed', type: node.type, path: path, property: 'stroke', tokenType: 'variable', strokeIndex: i, variableSubProperty: 'opacity' });
               }
             }
           }
@@ -588,7 +595,7 @@ function getUsedTokenIdsInScope(nodes) {
 // NEW: Write Operations
 // ============================================================
 
-async function applyTokenToNode(nodeId, tokenId, tokenType, property, index) {
+async function applyTokenToNode(nodeId, tokenId, tokenType, property, index, variableSubProperty) {
   const node = await figma.getNodeByIdAsync(nodeId);
   if (!node) throw new Error('Node not found');
 
@@ -651,18 +658,28 @@ async function applyTokenToNode(nodeId, tokenId, tokenType, property, index) {
       const paints = (property === 'fill' ? node.fills : node.strokes).slice();
       if (index !== undefined && index >= 0 && index < paints.length) {
         var existingBV = paints[index].boundVariables || {};
+        var boundProp = variableSubProperty || 'color';
         paints[index] = Object.assign({}, paints[index], {
-          boundVariables: Object.assign({}, existingBV, { color: { type: 'VARIABLE_ALIAS', id: tokenId } })
+          boundVariables: Object.assign({}, existingBV, { [boundProp]: { type: 'VARIABLE_ALIAS', id: tokenId } })
         });
         if (property === 'fill') await node.setFillsAsync(paints);
         else await node.setStrokesAsync(paints);
       }
     } else if (property && property.startsWith('bound:')) {
       var propName = property.replace('bound:', '');
-      var existingBVs = node.boundVariables || {};
-      var bv = Object.assign({}, existingBVs);
-      bv[propName] = { type: 'VARIABLE_ALIAS', id: tokenId };
-      await node.setBoundVariableAsync(propName, tokenId);
+      var targetVar = await figma.variables.getVariableByIdAsync(tokenId);
+      if (targetVar) {
+        var modeIds = Object.keys(targetVar.valuesByMode);
+        if (modeIds.length > 0) {
+          var targetValue = targetVar.valuesByMode[modeIds[0]];
+          if (typeof targetValue === 'number') {
+            node[propName] = targetValue;
+          }
+        }
+        node.setBoundVariable(propName, targetVar);
+      } else {
+        node.setBoundVariable(propName, tokenId);
+      }
     }
     return true;
   }
@@ -846,7 +863,8 @@ figma.ui.onmessage = async (msg) => {
             targetToken.id,
             targetToken.tokenType,
             usage.property,
-            usage.fillIndex !== undefined ? usage.fillIndex : usage.strokeIndex
+            usage.fillIndex !== undefined ? usage.fillIndex : usage.strokeIndex,
+            usage.variableSubProperty
           );
           if (applied) successCount++;
           else failCount++;
